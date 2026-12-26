@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What would you try next? PAPER</title>
+<meta name="description" content="A guessing exercise on one paper: name the next question, design the experiment, choose the metric, then see what the authors did.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141414);--ink:light-dark(#1e1e1e,#ececec);--mute:light-dark(#868e96,#8f969c);
+--soft:light-dark(#f1f3f5,#232323);--line:light-dark(#dee2e6,#333);
+--red:light-dark(#e03131,#ff6b6b);--blue:light-dark(#1971c2,#4dabf7);--navy:light-dark(#3b3f9e,#9fa6ff);
+--yel:light-dark(#e67700,#ffc078);--teal:light-dark(#0c8599,#3bc9db);--ours:light-dark(#9c36b5,#e599f7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;max-width:1300px;margin:auto}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 Kalam,cursive;margin:0 0 6px}
+.by{color:var(--mute);font-size:14px;margin:0}
+.thesis{max-width:72ch;margin:10px 0 0;font-size:17px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:12px max(4vw,16px);max-width:1300px;margin:auto;scrollbar-width:thin}
+nav button{flex:none;font:15px Kalam,cursive;border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:18px;padding:6px 12px;min-height:40px;cursor:pointer}
+nav button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+nav button.seen{border-color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;padding:4px max(4vw,16px) 28px;max-width:1300px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.fig{border:1.5px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
+svg{display:block;width:100%;height:auto;font-family:Kalam,cursive}
+svg text{fill:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 14px;border-top:1.5px solid var(--line);min-height:56px;font-size:15px}
+.ctl:empty{display:none}
+.ctl label{display:flex;gap:10px;align-items:center;flex:1 1 260px}
+.ctl input[type=range]{flex:1;accent-color:var(--yel);height:32px}
+.ctl output{font:700 17px Kalam,cursive;min-width:4.5em}
+.seg{display:flex;gap:0;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:15px Inter,sans-serif;border:0;background:none;color:var(--ink);padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.talk{display:flex;flex-direction:column;gap:12px}
+.talk h2{font:700 28px/1.1 Kalam,cursive;margin:4px 0 0}
+#lines p{margin:0 0 12px;color:var(--mute);transition:color .3s}
+#lines p.now{color:var(--ink)}
+#lines p.new{animation:up .45s ease both}
+.src{font-size:13px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px;margin:0}
+.nav2{display:flex;gap:10px;align-items:center;margin-top:auto}
+.nav2 button{font:600 16px Inter,sans-serif;min-height:46px;padding:0 18px;border-radius:12px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.nav2 button.play{background:var(--yel);border-color:var(--yel);color:#1e1e1e}
+.nav2 button.ghost{background:none;color:var(--ink)}
+.nav2 button:disabled{opacity:.35;cursor:default}
+.nav2 span{color:var(--mute);font-size:14px;margin-left:auto}
+.hint{font-size:13px;color:var(--mute);margin:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.new{animation:up .5s ease both}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+.mx{margin-top:14px;display:grid;gap:12px}
+.mx:empty{display:none}
+.card{border:1.5px solid var(--line);border-radius:14px;padding:12px 16px}
+.card h3{font:700 18px Kalam,cursive;margin:0 0 6px}
+.tex{overflow-x:auto;padding:6px 0;font-size:19px}
+.tex.raw{font:15px ui-monospace,Menlo,monospace}
+.card .say{margin:4px 0 8px}
+.sym{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:8px 0 0;font-size:15px}
+.sym dt{margin:0}.sym dd{margin:0;color:var(--mute)}
+.ask{border-color:var(--yel)}
+.ask p{margin:0 0 10px}
+.ask button,.tally button{font:600 15px Inter,sans-serif;min-height:42px;padding:0 14px;border-radius:10px;border:1.5px solid var(--ink);background:none;color:var(--ink);cursor:pointer;margin:0 8px 8px 0}
+.ask button.on{background:var(--ink);color:var(--bg)}
+.tally ul{list-style:none;padding:0;margin:0}.tally li{margin:0 0 6px}.tally .no{color:var(--red)}.tally .yes{color:var(--teal)}
+@media(prefers-reduced-motion:reduce){.new,#lines p.new{animation:none}}
+
+/* ---------- guess rounds, lab, export (added to the kit's styles) ---------- */
+nav button:disabled{opacity:.45;cursor:default}
+.card.guess{border:2px solid var(--yel)}
+.card p{margin:0 0 10px}.card ul{margin:0 0 10px;padding-left:20px}.card li{margin:0 0 4px}
+.sofar{font-size:15px;color:var(--mute);border-left:3px solid var(--line);padding-left:12px;margin:0 0 12px}
+textarea{width:100%;min-height:96px;font:16px/1.5 Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1.5px solid var(--mute);background:var(--bg);color:var(--ink);resize:vertical;display:block;margin:0 0 10px}
+textarea:focus-visible,summary:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btns button,.card button.plain{font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+.btns button.main{background:var(--ink);color:var(--bg)}
+.btns button.on{background:var(--ink);color:var(--bg)}
+.btns button:disabled{opacity:.35;cursor:default}
+.hintline{border-left:3px solid var(--yel);padding-left:12px;margin:0 0 10px}
+.mine{white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--navy);padding-left:12px;margin:0 0 10px}
+.mine.none{color:var(--mute)}
+.lab-tag{font:700 15px Kalam,cursive;margin:0 0 2px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 20px;margin:0 0 6px}
+.vs h4{grid-column:1/-1;font:700 17px Kalam,cursive;margin:8px 0 0;border-top:1px dashed var(--line);padding-top:8px}
+.vs small{display:block;color:var(--mute);font-size:13px}
+@media(max-width:560px){.vs{grid-template-columns:minmax(0,1fr)}}
+.checks li{margin:0 0 12px}.checks .btns{margin-top:6px}.checks .btns button{min-height:36px;font-size:14px;padding:0 10px}
+.moves dt{font-weight:600;margin:0 0 2px}.moves dd{margin:0 0 12px;color:var(--mute)}.moves dl{margin:0}
+.ours{color:var(--ours)}
+.tools{border-top:1px dashed var(--line);padding-top:10px;font-size:14px}
+.tools .btns button{min-height:38px;font-size:14px;font-weight:400}
+#lab{max-width:1300px;margin:0 auto;padding:0 max(4vw,16px) 40px}
+#lab[hidden]{display:none}
+#lab .card h2{font:700 26px/1.1 Kalam,cursive;margin:0 0 6px}
+.labgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.labgrid{grid-template-columns:minmax(0,1fr)}}
+#labctl .row{margin:0 0 12px}#labctl label{display:grid;gap:2px;font-size:15px}#labctl input[type=range]{width:100%;height:32px;accent-color:var(--yel)}
+#labctl output{font:700 16px Kalam,cursive}
+#lab .new-ctl{border-left:3px solid var(--yel);padding-left:10px}
+@media(max-width:560px){.nav2{flex-wrap:wrap}.nav2 button{padding:0 12px;white-space:nowrap}}
+@media(min-width:861px){.talk{position:sticky;top:12px;align-self:start}} /* Next stays in reach beside long cards */
+.small dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0;font-size:15px}
+.small dt{font-weight:600}.small dd{margin:0}
+@media(max-width:560px){.small dl{grid-template-columns:minmax(0,1fr)}.small dd{margin:0 0 6px}}
+.sheet{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:10px}.sheet figure{margin:0;border:1px solid var(--line)}.sheet figcaption{font-size:12px;padding:4px 6px}.sheet .new{animation:none}
+</style>
+</head>
+<body>
+<!-- GUESS-THE-NEXT-EXPERIMENT PAGE. Copy this file to papers/<paper>/page/index.html, then replace the header text and the CONTENT block. The engine stays as it is. -->
+<header>
+<h1>What would you try next?</h1>
+<p class="by">PAPER · AUTHORS · VENUE, YEAR · an exercise in designing experiments</p>
+<p class="thesis">Stand where the authors stood. Guess the next question, the experiment and the metric. Then see what they did.</p>
+</header>
+<nav id="chips" aria-label="Rounds"></nav>
+<main>
+<section>
+<div class="fig"><svg id="cv" viewBox="0 0 640 400" role="img" aria-label="Diagram for the current step"></svg><div class="ctl" id="ctl"></div></div>
+<div class="mx" id="mx"></div>
+</section>
+<section class="talk">
+<h2 id="st"></h2>
+<div id="lines" aria-live="polite"></div>
+<p class="src" id="src"></p>
+<div class="nav2"><button id="play" class="play">▶ Play narration</button><button class="ghost" id="prev">← Back</button><button class="ghost" id="next">Next →</button><span id="pos"></span></div>
+<p class="hint">Play reads each step aloud and moves on by itself, and stops when it's your move. Space plays or pauses, the ← → keys step. <span class="ours">Purple</span> marks our own reading or our own reruns; everything else comes from the paper.</p>
+<div class="tools" id="tools"></div>
+</section>
+</main>
+<section id="lab" aria-label="Lab" hidden></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const cv=document.getElementById('cv'), ctl=document.getElementById('ctl');
+const st={s:0,b:0};
+let seed=1, rc=null;
+
+// ---------- drawing helpers (from the kit) ----------
+function E(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.append(e);return e}
+function plain(kind,args,o){
+  const s={stroke:o.stroke,'stroke-width':o.strokeWidth,fill:o.fill||'none'};
+  if(kind==='rectangle')return E('rect',{x:args[0],y:args[1],width:args[2],height:args[3],...s});
+  if(kind==='line')return E('line',{x1:args[0],y1:args[1],x2:args[2],y2:args[3],...s});
+  if(kind==='circle')return E('circle',{cx:args[0],cy:args[1],r:args[2]/2,...s});
+  return E('polyline',{points:args[0].map(p=>p.join(',')).join(' '),...s,fill:'none'});
+}
+function R(p,kind,args,o){
+  o=Object.assign({stroke:'var(--ink)',strokeWidth:1.8,roughness:1.1,bowing:.8,seed:seed++},o||{});
+  if(o.fill&&!o.fillStyle)o.fillStyle='hachure';
+  const n=(window.rough&&rc)?rc[kind](...args,o):plain(kind,args,o);
+  p.append(n);return n;
+}
+const box=(p,x,y,w,h,o)=>R(p,'rectangle',[x,y,w,h],o);
+const ln=(p,x1,y1,x2,y2,o)=>R(p,'line',[x1,y1,x2,y2],o);
+const circ=(p,x,y,d,o)=>R(p,'circle',[x,y,d],o);
+const path=(p,pts,o)=>R(p,'linearPath',[pts],o);
+function arrow(p,x1,y1,x2,y2,o){
+  o=o||{};ln(p,x1,y1,x2,y2,o);
+  const a=Math.atan2(y2-y1,x2-x1),h=o.head||11;
+  ln(p,x2,y2,x2-h*Math.cos(a-.45),y2-h*Math.sin(a-.45),o);
+  ln(p,x2,y2,x2-h*Math.cos(a+.45),y2-h*Math.sin(a+.45),o);
+}
+function tx(p,x,y,s,o){
+  o=o||{};const t=E('text',{x,y,'font-size':o.size||20,'text-anchor':o.anchor||'start'},p);
+  if(o.col)t.style.fill=o.col;if(o.bold)t.setAttribute('font-weight',700);
+  if(o.font)t.style.fontFamily=o.font;t.textContent=s;return t;
+}
+function label(p,x,y,w,h,s,o){
+  o=o||{};box(p,x,y,w,h,{stroke:o.col||'var(--ink)',fill:o.fill,fillStyle:o.fillStyle});
+  const lines=Array.isArray(s)?s:[s],sz=o.size||19;
+  lines.forEach((l,i)=>tx(p,x+w/2,y+h/2+sz*.35+(i-(lines.length-1)/2)*sz*1.1,l,{anchor:'middle',size:sz,col:o.tcol}));
+}
+function note(p,x,y,s,col,anchor,size){return tx(p,x,y,s,{size:size||15,col:col||'var(--mute)',anchor:anchor||'start',font:'Inter,sans-serif'})}
+function rand(n){let s=n;return()=>{s=(s*9301+49297)%233280;return s/233280}}
+function dot(p,x,y,col,r){return E('circle',{cx:x,cy:y,r:r||5,fill:col},p)}
+const cell=(p,x,y,w,h,col,op)=>E('rect',{x,y,width:w,height:h,fill:col,'fill-opacity':op==null?1:op,'shape-rendering':'crispEdges'},p); // a crisp block, for data
+
+// ---------- controls under the figure (from the kit) ----------
+function slider(id,txt,min,max,step,val,fmt,on){
+  ctl.insertAdjacentHTML('beforeend',`<label for="${id}">${txt}<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output id="${id}o">${fmt(val)}</output></label>`);
+  const i=document.getElementById(id);i.oninput=()=>{document.getElementById(id+'o').textContent=fmt(+i.value);on(+i.value);redraw()};
+}
+function seg(opts,cur,on){
+  const d=document.createElement('div');d.className='seg';
+  d.innerHTML=opts.map(([v,t])=>`<button data-v="${v}" class="${v===cur?'on':''}">${t}</button>`).join('');
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;on(b.dataset.v);[...d.children].forEach(c=>c.classList.toggle('on',c===b));redraw()};
+  ctl.append(d);
+}
+
+// ---------- colours ----------
+const INK='var(--ink)',RED='var(--red)',TEAL='var(--teal)',BLUE='var(--blue)',YEL='var(--yel)',MUTE='var(--mute)',LINE='var(--line)',OURS='var(--ours)',NAVY='var(--navy)',SOFT='var(--soft)';
+const title=(p,s,col)=>tx(p,20,38,s,{size:24,bold:true,col});
+
+// ================= CONTENT: replace everything from here to "FROM CONTENT TO STEPS" =================
+// DEMO: an invented study about plants. It only shows how the parts fit together.
+const PAPER={name:'DEMO: do plants like music?',cite:'an invented study'}; // used in the Markdown export
+
+// ---------- figures: one function per picture, drawn from numbers ----------
+const HEIGHT={quiet:[12,14,13,15],music:[16,18,15,19]}; // invented, cm
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function bars(g,rows){rows.forEach(([name,v,c],i)=>{const x=150+i*200;cell(g,x,330-v*11,110,v*11,c,.7);tx(g,x+55,318-v*11,v.toFixed(1)+' cm',{anchor:'middle'});note(g,x+55,356,name,MUTE,'middle')})}
+function fPots(g){title(g,'Eight pots');for(let i=0;i<8;i++)label(g,40+i*72,200,54,60,String(i+1),{col:i<4?MUTE:TEAL});note(g,40,300,'1 to 4: quiet room');note(g,330,300,'5 to 8: a radio plays',TEAL)}
+function fGrew(g){title(g,'After four weeks');bars(g,[['quiet',mean(HEIGHT.quiet),MUTE],['radio',mean(HEIGHT.music),TEAL]])}
+function fSwap(g){title(g,'Same warmth, no sound');label(g,60,150,150,80,['quiet','room'],{col:MUTE});label(g,245,150,150,80,['radio on,','loud'],{col:TEAL});label(g,430,150,150,80,['radio on,','muted'],{col:YEL})}
+function fRuler(g){title(g,'Weigh them dry');label(g,220,150,200,90,['dry weight','per plant'],{col:BLUE})}
+function fAnswer(g){title(g,'Dry weight');[['quiet',1,MUTE],['loud',1.4,TEAL],['muted',1.38,YEL]].forEach(([n,v,c],i)=>{const x=90+i*170;cell(g,x,330-v*150,110,v*150,c,.7);tx(g,x+55,318-v*150,v.toFixed(2)+' g',{anchor:'middle'});note(g,x+55,356,n,MUTE,'middle')})}
+function fOpen(g){title(g,'Left open');note(g,60,120,'What about other plants, or a warmer room?',INK,'start',18)}
+function fEnd(g){title(g,'Your guesses');ROUNDS.forEach((r,i)=>['q','e','m'].forEach((k,j)=>{const a=G.get(r.id+'.'+k),x=130+i*70,y=120+j*80;if(!i)note(g,20,y+5,['question','experiment','metrics'][j]);circ(g,x,y,44,{stroke:a.s==='locked'?TEAL:MUTE,fill:a.s==='locked'?TEAL:undefined})}))}
+
+// A step: {key:'audio file name', tt:'title', draw, src:'where it is in the paper', line:"narration; [0.4] is a pause for the voice and isn't shown", ctl (optional): ()=>slider(...), math (optional): [{h,tex,say,sym:[['tex','meaning']]}]}
+const SETUP={name:'The setup',steps:[
+ {key:'s1',tt:'How this works',draw:fPots,src:"the page's own format.",line:"On this page, you'll stand where the authors stood. You guess three things: the next question, the experiment, and what to measure. [0.4] Then you see what they did. Matching them isn't the goal."}
+]};
+
+// A round. Everything the engine shows, and everything in the Markdown export, comes from here.
+//   name    shown on the chip only after the question guess is settled
+//   stand   steps: where we stand. No open question, no hint of one, not even in the source line.
+//   sofar   2-3 facts repeated on the guess cards
+//   hints   {q,e,m}: two each, opened one at a time
+//   pq,pe,pm,pr   the paper's question, experiment, metric, result: short text for the compare view
+//   askQ    the step that reveals the question; setup, metric, result: lists of steps
+//   limits  what it settled and what it didn't;  ours (optional): our own note, in purple;  checks: questions about the reader's own design;  moves: [move, shows, costs]
+//   small   (optional) the "Run it small" card: {model, data, steps, metric, cost, transfer}
+const ROUNDS=[
+{id:'r1',name:'Sound or warmth',
+ stand:[
+  {key:'a1',tt:'Two groups of pots',draw:fPots,src:'invented example.',line:'Eight pots. Four stand in a quiet room, and four next to a playing radio.'},
+  {key:'a2',tt:'What was seen',draw:fGrew,src:'invented example.',line:'After four weeks, the plants by the radio were taller, by three and a half centimetres on average.'}],
+ sofar:['Plants beside a playing radio grew taller than plants in a quiet room.','Only height was measured.'],
+ hints:{q:['What else came with the radio?','Name two things that differ between the rooms.'],e:['Which of them can you remove on its own?','What would a third group look like?'],m:['Can a plant be taller without having grown more?','What could you weigh?']},
+ pq:'Is it the sound, or something else about the radio?',
+ askQ:{key:'a3',tt:'What they asked',draw:fPots,src:'invented example.',line:'They asked: is it the sound, or something else about the radio?'},
+ pe:'Three groups: a quiet room, a loud radio, and a muted radio that still gives off heat.',
+ setup:[{key:'a4',tt:'What they ran',draw:fSwap,src:'invented example.',line:'They added a third group: a radio that is on, but muted. Same warmth, no sound.'}],
+ pm:'Dry weight per plant.',
+ metric:[{key:'a5',tt:'What they measured',draw:fRuler,src:'invented example.',line:'And they weighed the plants dry. Height alone can mislead: a plant can stretch without growing more.'}],
+ pr:'Muted and loud radios gave almost the same weight, and both beat the quiet room.',
+ result:[{key:'a6',tt:'What came out',draw:fAnswer,src:'invented example.',line:"The muted radio did almost as well as the loud one. [0.5] So the sound wasn't doing the work."}],
+ limits:'It rules out sound as the main cause here. It does not show that warmth is the cause.',
+ checks:['Does your design separate sound from everything else that comes with a radio?','What would a null result have told you?','Could your metric go up without real growth?'],
+ moves:[['Warm the quiet room with a heater.','Whether warmth alone is enough.','Another room to keep equal in light and water.']],
+ small:{model:'Not a model: 12 bean plants.',data:'One bag of beans.',steps:'Four weeks.',metric:'Dry weight on a kitchen scale.',cost:'Very little.',transfer:'Beans may not behave like other plants.'}}
+];
+
+const ENDING={name:'Look back',steps:[
+ {key:'g1',tt:'What the paper leaves open',draw:fOpen,src:'invented example.',line:'Would it hold for other plants, or in a warmer room? Nobody has checked.'},
+ {kind:'final',tt:'One last move',draw:fOpen,src:'no answer to reveal here.',line:null,prompt:'One more, and this time nothing gets revealed. Pick one of these open questions, or your own.'},
+ {kind:'back',tt:'Look back',draw:fEnd,src:'your own answers, stored only in this browser.',line:null,prompt:"All the rounds, your guesses beside the paper's. Copy them as Markdown to get a critique from Claude."}
+]};
+
+// ================= FROM CONTENT TO STEPS =================
+const GUESS={q:{t:'the question',ask:'What would you ask next?',box:'My question'},
+ e:{t:'the experiment',ask:'What would you run to answer it? What changes, what stays fixed, and what is the control?',box:'My experiment'},
+ m:{t:'the metrics',ask:'What number or plot would you look at? What do you expect, and what value would prove you wrong?',box:'My metrics and prediction'}};
+function roundSteps(r){
+  const last=r.stand[r.stand.length-1], keep=s=>({draw:s.draw,ctl:s.ctl});
+  const guess=(k,s)=>({kind:'guess',g:k,gate:r.id+'.'+k,tt:'Your move: '+GUESS[k].t,line:null,prompt:GUESS[k].ask,src:s.src,...keep(s)});
+  const setupEnd=r.setup[r.setup.length-1], metricEnd=r.metric.length-1, resultEnd=r.result[r.result.length-1];
+  return [...r.stand,
+    guess('q',last), {...r.askQ,kind:'choose',seg:true,pause:true},
+    guess('e',r.askQ), ...r.setup.map((s,i)=>({...s,seg:!i})),
+    guess('m',setupEnd), ...r.metric.map((s,i)=>({...s,seg:!i,...(i===metricEnd?{kind:'revise',pause:true}:{})})),
+    ...r.result.map((s,i)=>({...s,seg:!i,kind:'result'})),
+    {kind:'compare',seg:true,tt:'Compare',line:null,prompt:'Yours beside theirs. Matching isn\'t the goal, and a different design may be the better one.',src:'the paper\'s side is from the steps you just saw. The checks and the other good moves are ours.',...keep(resultEnd)}];
+}
+const S=[{...SETUP},...ROUNDS.map((r,i)=>({name:r.name,round:r,no:i+1,steps:roundSteps(r)})),{...ENDING}];
+
+// ================= WHAT THE READER TYPED =================
+// Kept in localStorage only. G.d = {a:{'r1.q':{t:text, s:'draft'|'locked'|'skipped'}}, choice:{r1:'paper'|'own'}, rev:{r1:text}, revDone:{r1:true}, checks:{'r1.0':'yes'|'no'}, pos:{s,b}}
+// Typed text reaches the page only through textContent or a textarea's value.
+const G=(()=>{
+  const KEY=(location.hash==='#check'?'guess-check:':'guess:')+location.pathname, blank=()=>({a:{},choice:{},rev:{},revDone:{},checks:{},pos:null});
+  let d=blank(), ok=true;
+  try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object')for(const k in d)if(o[k]&&typeof o[k]==='object')d[k]=o[k]}catch(e){ok=false}
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d));ok=true}catch(e){ok=false}};
+  const get=id=>{const x=d.a[id];return{t:x&&typeof x.t==='string'?x.t:'',s:x&&x.s||'draft'}};
+  return{get d(){return d},get ok(){return ok},save,get,
+    set(id,t,s){d.a[id]={t,s};save()},done:id=>get(id).s!=='draft',
+    clear(){d=blank();try{localStorage.removeItem(KEY)}catch(e){}}};
+})();
+let OPEN=/open/.test(location.hash); // for checking only: "#step=40&open" ignores the locks (and saves nothing about them)
+const passed=id=>OPEN||G.done(id);
+
+// ================= ENGINE =================
+const flatSteps=S.flatMap((sc,i)=>sc.steps.map((p,j)=>({...p,i,j})));
+const start=i=>S.slice(0,i).reduce((a,s)=>a+s.steps.length,0);
+const total=()=>flatSteps.length, flat=()=>start(st.s)+st.b, cur=()=>S[st.s].steps[st.b];
+// the furthest step that may be shown: the first guess that's neither locked in nor skipped
+const reach=()=>{const k=flatSteps.findIndex(p=>p.gate&&!passed(p.gate));return k<0?total()-1:k};
+const lineText=s=>(s||'').replace(/\s*\[[\d.]+\]/g,'');
+function draw(fresh){
+  while(cv.firstChild)cv.firstChild.remove();
+  if(window.rough)rc=rough.svg(cv);
+  seed=1;const g=E('g',{},cv);if(fresh)g.classList.add('new');cur().draw(g);
+}
+function redraw(){draw(false)}
+function show(dir){
+  const sc=S[st.s],p=cur();
+  document.getElementById('st').textContent=(sc.round?'Round '+sc.no+'. ':'')+p.tt;
+  cv.setAttribute('aria-label','Diagram: '+p.tt);
+  // the lines so far, back to the last reveal, so earlier parts of the round don't pile up
+  let a=st.b;while(a>0&&!sc.steps[a].seg&&!sc.steps[a].kind)a--;if(p.line==null)a=st.b;a=Math.max(a,st.b-1); // at most the line before, so Next stays on screen
+  const lines=document.getElementById('lines');lines.textContent='';
+  for(let i=a;i<=st.b;i++){const t=sc.steps[i].line==null?sc.steps[i].prompt:lineText(sc.steps[i].line);if(i<st.b&&sc.steps[i].line==null)continue;const e=el('p',i===st.b?'now'+(dir>=0?' new':''):'',t,lines)}
+  document.getElementById('src').textContent='Source: '+p.src;
+  ctl.textContent='';if(p.ctl)p.ctl();
+  if(p.kind==='result'&&sc.round&&!OPEN){G.d.revDone[sc.round.id]=true} // once the result is on screen, the prediction is final
+  extras();draw(dir>=0);chips();frame();lab();
+  if(!OPEN){G.d.pos={s:st.s,b:st.b};G.save()}
+}
+function frame(){ // buttons and counter; called again after a lock, without redrawing
+  const n=flat(),p=cur(),shut=p.gate&&!passed(p.gate);
+  document.getElementById('pos').textContent=(n+1)+' / '+total();
+  document.getElementById('prev').disabled=n===0;
+  document.getElementById('next').disabled=n>=reach();
+  const b=document.getElementById('play');b.disabled=!p.key;b.textContent=playing?'❚❚ Pause':p.key?'▶ Play narration':shut?'Your move':'No narration here';
+}
+function chips(){
+  const c=document.getElementById('chips'),far=reach();
+  if(!c.children.length)S.forEach((s,i)=>{const b=el('button','','',c);b.onclick=()=>{if(start(i)>reach())return;st.s=i;st.b=0;show(1);say()}});
+  [...c.children].forEach((b,i)=>{const r=S[i].round;
+    b.textContent=r?(passed(r.id+'.q')?S[i].no+'. '+r.name:'Round '+S[i].no):S[i].name; // a round's real name appears only after its question
+    b.disabled=start(i)>far;b.classList.toggle('on',i===st.s);b.classList.toggle('seen',i<st.s)});
+  const on=c.querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function go(d){
+  if(d>0&&flat()>=reach())return; // stops here for Next, the arrow keys and Play alike
+  if(d>0){if(st.b<S[st.s].steps.length-1)st.b++;else if(st.s<S.length-1){st.s++;st.b=0}else return}
+  else{if(st.b>0)st.b--;else if(st.s>0){st.s--;st.b=S[st.s].steps.length-1}else return}
+  if(d>0&&resume&&cur().key){playing=true;resume=false}
+  show(d);say();
+}
+
+// ---------- cards beside the figure ----------
+const mx=document.getElementById('mx');
+function tex(e,src,big){e.className=big?'tex':'';if(!src)return;try{katex.render(src,e,{displayMode:!!big,throwOnError:true})}catch(x){e.textContent=src;e.classList.add('raw');e.dataset.bad=String(x.message||x)}}
+function el(tag,cls,txt,p){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(p)p.append(e);return e}
+function mathCard(m,p){const c=el('div','card',null,p);if(m.h)el('h3','',m.h,c);tex(el('div','','',c),m.tex,true);if(m.say)el('p','say',m.say,c);
+  if(m.sym){const d=el('dl','sym','',c);m.sym.forEach(([t,w])=>{tex(el('span','','',el('dt','','',d)),t);el('dd','',w,d)})}}
+const btn=(p,t,on,cls)=>{const b=el('button',cls||'',t,p);b.type='button';b.onclick=on;return b};
+function mine(p,id,none){const a=G.get(id),has=a.t.trim();if(a.s==='skipped')el('small','',has?'Skipped, with this draft:':'',p);el('p','mine'+(has?'':' none'),has?a.t:(none||(a.s==='skipped'?'Skipped':'Nothing yet')),p)}
+const ownQ=r=>G.d.choice[r.id]==='own'&&G.get(r.id+'.q').s==='locked'&&!!G.get(r.id+'.q').t.trim();
+
+// The guess card: what we know, one box, two hints, lock or skip.
+function guessCard(p,r){
+  const id=p.gate,k=p.g,c=el('div','card guess',null,mx);el('h3','','Your move: '+GUESS[k].t,c);
+  const f=el('div','sofar',null,c);el('p','lab-tag','So far',f);const ul=el('ul','','',f);r.sofar.forEach(t=>el('li','',t,ul));
+  if(k!=='q'){el('p','lab-tag',ownQ(r)?'You\'re designing for your own question':'You\'re designing for the paper\'s question',f);if(ownQ(r))el('p','mine',G.get(r.id+'.q').t,f);else el('p','',r.pq,f)}
+  if(k==='m'){if(G.get(r.id+'.e').t.trim()){el('p','lab-tag','Your experiment',f);el('p','mine',G.get(r.id+'.e').t,f)}el('p','lab-tag','The paper\'s experiment',f);el('p','',r.pe,f)}
+  if(G.done(id)){el('p','lab-tag',GUESS[k].box+(G.get(id).s==='locked'?', locked in':''),c);mine(c,id);return}
+  const lb=el('label','lab-tag',GUESS[k].box,c);lb.htmlFor='box';el('p','',GUESS[k].ask,c);
+  const t=el('textarea','','',c);t.id='box';t.value=G.get(id).t;
+  const h=el('div','','',c),row=el('div','btns','',c);
+  const settle=s=>{G.set(id,t.value,s);const again=resume;extras();chips();lab();if(again)resume=true;go(1)};
+  const lock=btn(row,'Lock in my guess',()=>{if(t.value.trim())settle('locked')},'main');
+  const hint=btn(row,'Give me a hint',()=>{el('p','hintline',r.hints[k][h.children.length],h);if(h.children.length>=r.hints[k].length)hint.remove();else hint.textContent='One more hint'});
+  btn(row,'Skip',()=>settle('skipped'));
+  const upd=()=>{lock.disabled=!t.value.trim()};upd();t.oninput=()=>{G.set(id,t.value,'draft');upd()};
+  if(!G.ok)el('p','ours','This browser isn\'t saving your answers. Copy them before you close the page.',c);
+}
+// After the question: theirs beside yours, and which one to design for.
+function chooseCard(r){
+  const c=el('div','card',null,mx),v=el('div','vs','',c);const a=el('div','','',v);el('small','','Your question',a);mine(a,r.id+'.q');const b=el('div','','',v);el('small','','The paper\'s question',b);el('p','',r.pq,b);
+  const can=G.get(r.id+'.q').s==='locked'&&!!G.get(r.id+'.q').t.trim();if(!can){el('p','','Next, design an experiment for the paper\'s question.',c);return}
+  el('p','','Which one will you design an experiment for? The later reveals show the paper\'s experiment either way.',c);const row=el('div','btns','',c),done=G.done(r.id+'.e');
+  const o=[['paper','The paper\'s question'],['own','My own question']].map(([k,t])=>[k,btn(row,t,()=>{G.d.choice[r.id]=k;G.save();paint()})]);
+  const paint=()=>o.forEach(([k,x])=>{const on=(G.d.choice[r.id]||'paper')===k;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);x.disabled=done&&!on});paint();
+}
+// Between metric and result: last chance to change the prediction.
+function reviseCard(r){
+  const c=el('div','card guess',null,mx),fin=!!G.d.revDone[r.id];el('h3','','Before you see the result',c);
+  el('p','lab-tag','Your metrics and prediction',c);mine(c,r.id+'.m');
+  if(fin){el('p','lab-tag','Your revised prediction',c);const t=(G.d.rev[r.id]||'').trim();el('p','mine'+(t?'':' none'),t?G.d.rev[r.id]:'Not revised',c);return}
+  const lb=el('label','','Now that you know their setup and metric, do you expect something else? Optional. It becomes final when you go on.',c);lb.htmlFor='box';const t=el('textarea','','',c);t.id='box';t.value=G.d.rev[r.id]||'';t.oninput=()=>{G.d.rev[r.id]=t.value;G.save()};
+  const n=labNews(r.id);if(n){el('p','',n,c);btn(el('div','btns','',c),'Go to the lab',()=>document.getElementById('lab').scrollIntoView({behavior:'smooth'}))}
+}
+function vsRows(p,r){
+  const v=el('div','vs','',p),row=(h,f,t)=>{el('h4','',h,v);const a=el('div','','',v);el('small','','You',a);f(a);const b=el('div','','',v);el('small','','The paper',b);el('p','',t,b)};
+  row('Question',a=>{mine(a,r.id+'.q');if(ownQ(r))el('small','','You kept this question for the rest of the round.',a)},r.pq);row('Experiment',a=>mine(a,r.id+'.e'),r.pe);row('Metrics',a=>mine(a,r.id+'.m'),r.pm);
+  row('Result',a=>{const t=(G.d.rev[r.id]||'').trim();if(t){el('small','','Your revised prediction',a);el('p','mine',G.d.rev[r.id],a)}else el('p','mine none','Your prediction is under Metrics.',a)},r.pr);
+}
+function smallCard(r){const c=el('div','card small',null,mx);el('h3','','Run it small',c);el('p','','A scaled-down version you could run yourself. Our design, not the paper\'s; costs are rough.',c);
+  const d=el('dl','','',c);[['Model','model'],['Data','data'],['Steps','steps'],['Metric','metric'],['Cost','cost'],['What carries over','transfer']].forEach(([t,k])=>{el('dt','',t,d);el('dd','',r.small[k],d)})}
+function compareCard(r){
+  const c=el('div','card',null,mx);el('h3','','Side by side',c);vsRows(c,r);el('p','lab-tag','What it settled, and what it didn\'t',c);el('p','',r.limits,c);if(r.ours)el('p','ours','Our reading: '+r.ours,c);
+  if(r.small)smallCard(r);
+  const k=el('div','card',null,mx);el('h3','','Check your own design',k);const ul=el('ul','checks','',k);ul.style.listStyle='none';ul.style.paddingLeft=0;
+  r.checks.forEach((q,i)=>{const id=r.id+'.'+i,li=el('li','',q,ul),row=el('div','btns','',li);const o=[['yes','Covered'],['no','Not covered']].map(([v,t])=>[v,btn(row,t,()=>{G.d.checks[id]=G.d.checks[id]===v?undefined:v;G.save();paint()})]);const paint=()=>o.forEach(([v,x])=>{x.classList.toggle('on',G.d.checks[id]===v);x.setAttribute('aria-pressed',G.d.checks[id]===v)});paint()});
+  const m=el('div','card moves',null,mx);el('h3','','Other good moves',m);const d=el('dl','','',m);r.moves.forEach(([a,b,x])=>{el('dt','',a,d);el('dd','','Shows: '+b+' Costs: '+x,d)});
+}
+function finalCard(p){const c=el('div','card guess',null,mx);el('h3','','Your next paper',c);const lb=el('label','','Question, experiment, metric. What result would prove you wrong?',c);lb.htmlFor='box';const t=el('textarea','','',c);t.id='box';t.style.minHeight='180px';t.value=G.get('final').t;t.oninput=()=>G.set('final',t.value,'draft')}
+function backCard(){
+  const c=el('div','card',null,mx);el('h3','','Everything, as Markdown',c);el('p','','Paste it to Claude and ask for a critique of your designs.',c);copyRow(c);
+  ROUNDS.forEach((r,i)=>{const k=el('div','card',null,mx);el('h3','',(i+1)+'. '+r.name,k);vsRows(k,r)});
+  const f=el('div','card',null,mx);el('h3','','Your last move',f);const t=G.get('final').t;el('p','mine'+(t.trim()?'':' none'),t.trim()?t:'Nothing yet',f);
+}
+function extras(){
+  mx.textContent='';const sc=S[st.s],p=cur(),r=sc.round;
+  if(p.kind==='guess')guessCard(p,r);if(p.kind==='choose')chooseCard(r);
+  (p.math||[]).forEach(m=>mathCard(m,mx));
+  if(p.kind==='revise')reviseCard(r);if(p.kind==='compare')compareCard(r);if(p.kind==='final')finalCard(p);if(p.kind==='back')backCard();
+}
+
+// ---------- Markdown, copy, clear ----------
+// Only what has been revealed so far goes in, so a copy made halfway gives nothing away.
+function markdown(){
+  const o=['# What would you try next? '+PAPER.name,'','My guesses at each step of '+PAPER.name+' ('+PAPER.cite+'), beside what the authors did. Please critique my experiment designs: is the question sharp, would the design separate the possible explanations, what is the control, and could the metric mislead me? Matching the paper is not the goal.',''];
+  const quote=t=>t.trim()?t.split('\n').map(l=>'> '+l).join('\n'):'> (nothing written)',me=id=>{const a=G.get(id);return (a.s==='skipped'?'(skipped)\n\n':'')+(a.s==='skipped'&&!a.t.trim()?'':quote(a.t))};
+  ROUNDS.forEach((r,i)=>{const has=k=>passed(r.id+'.'+k);if(!has('q'))return;o.push('## Round '+(i+1)+': '+r.name,'','What was known:',...r.sofar.map(t=>'- '+t),'');
+    o.push('### Question','**Mine:** '+'\n'+me(r.id+'.q'),'','**Paper:** '+r.pq,'');if(ownQ(r))o.push('I designed the rest of this round for my own question.','');else o.push('I designed the rest of this round for the paper\'s question.','');
+    if(has('e'))o.push('### Experiment','**Mine:** '+'\n'+me(r.id+'.e'),'','**Paper:** '+r.pe,'');
+    if(has('m')){o.push('### Metrics and prediction','**Mine:** '+'\n'+me(r.id+'.m'),'');if((G.d.rev[r.id]||'').trim())o.push('**My revised prediction:** '+'\n'+quote(G.d.rev[r.id]),'');o.push('**Paper:** '+r.pm,'')}
+    if(has('m')&&(G.d.revDone[r.id]||OPEN)){o.push('### Result','**Paper:** '+r.pr,'','**What it settled:** '+r.limits,'');if(r.small)o.push('**Run it small (our design):** '+r.small.model+' '+r.small.steps+' Cost: '+r.small.cost,'');const ch=r.checks.map((q,j)=>[q,G.d.checks[r.id+'.'+j]]).filter(x=>x[1]);if(ch.length)o.push('My own check:',...ch.map(([q,v])=>'- '+q+' '+(v==='yes'?'**Covered.**':'**Not covered.**')),'')}});
+  if(G.get('final').t.trim())o.push('## My next experiment','',quote(G.get('final').t),'');
+  return o.join('\n');
+}
+function copyRow(p){
+  const row=el('div','btns','',p),msg=el('p','hint','',p);msg.setAttribute('role','status');
+  btn(row,'Copy as Markdown',async()=>{const t=markdown();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+    let b=p.querySelector('textarea.md');if(!ok){if(!b){b=el('textarea','md','',p);b.readOnly=true;b.setAttribute('aria-label','Your answers as Markdown')}b.value=t;b.focus();b.select();try{ok=document.execCommand('copy')}catch(e){}}
+    msg.textContent=ok?'Copied.':'The browser blocked copying. The text is selected below: press ⌘C.'});
+  return row;
+}
+function tools(){
+  const t=document.getElementById('tools');t.textContent='';el('p','hint','Your answers stay in this browser and are still here after a reload.',t);const row=copyRow(t);
+  const ask=btn(row,'Clear my answers',()=>{ask.hidden=true;const c=el('div','btns','',t);el('span','','Delete everything you typed, in all rounds?',c);btn(c,'Yes, delete it',()=>{stop();resume=false;G.clear();Lab.reset();st.s=0;st.b=0;tools();show(0)},'main');const n=btn(c,'Keep it',()=>{c.remove();ask.hidden=false;ask.focus()});n.focus()});
+}
+
+// ---------- sound ----------
+const au=new Audio();let playing=false,resume=false; // resume: Play was stopped by a guess, so go on after it
+function stop(){playing=false;au.pause()}
+function say(){if(!playing)return;const k=cur().key;if(!k){playing=false;resume=true;au.pause();frame();return}au.src='audio/'+k+'.mp3';au.play().catch(()=>{playing=false;frame()});frame()}
+au.onended=()=>{if(!playing)return;if(cur().pause){playing=false;resume=true;frame();return}if(flat()<reach())setTimeout(()=>{if(playing)go(1)},350);else{playing=false;frame()}};
+function toggle(){if(!playing&&!cur().key)return;playing=!playing;resume=false;if(playing)say();else au.pause();frame()}
+document.getElementById('play').onclick=toggle;
+document.getElementById('next').onclick=()=>go(1);
+document.getElementById('prev').onclick=()=>go(-1);
+let inView=true;if(window.IntersectionObserver){const io=new IntersectionObserver(es=>{inView=es[es.length-1].isIntersecting});io.observe(document.querySelector('main'))}
+addEventListener('keydown',e=>{if(e.target.matches('input,textarea,summary')||!inView||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key===' '){if(e.target.matches('button'))return;e.preventDefault();toggle()}else if(e.key==='ArrowRight'){e.preventDefault();go(1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}});
+
+// ================= LAB (optional) =================
+// A small experiment the reader can run in the browser, in <section id="lab">. Unlock a control only when the experiment AND the metrics
+// of the round it belongs to are settled (on(id) below): its plot would otherwise give the metric away. Delete nothing; leave these stubs if there is no lab.
+const Lab=(()=>{const on=id=>passed(id+'.e')&&passed(id+'.m');
+  return{render(){/* build or show the lab here, using on('r1') */},reset(){document.getElementById('lab').hidden=true},news:id=>'' /* one line shown on the card before the result, once the lab has something new */}})();
+const lab=()=>Lab.render(), labNews=id=>Lab.news(id);
+
+// ================= START =================
+// #step=12 opens at step 12, but never past a guess that isn't settled. #step=12&open ignores the locks. #all lists every formula. The last two are for checking only: they spoil the rounds.
+{ let n=null;const h=/step=(\d+)/.exec(location.hash);if(h)n=+h[1]-1;else if(G.d.pos&&Number.isInteger(G.d.pos.s)&&S[G.d.pos.s])n=start(G.d.pos.s)+Math.min(Math.max(0,G.d.pos.b|0),S[G.d.pos.s].steps.length-1);
+  if(n!=null){n=Math.max(0,Math.min(n,reach()));const f=flatSteps[n];st.s=f.i;st.b=f.j} }
+tools();show(0);
+if(location.hash==='#all'){document.querySelector('main').style.display='block';document.querySelectorAll('.fig,.talk').forEach(e=>e.style.display='none');mx.textContent='';flatSteps.forEach(p=>{if(!p.math)return;el('h2','',p.key,mx);p.math.forEach(x=>mathCard(x,mx))});const n=mx.querySelectorAll('[data-bad]').length;document.title='bad formulas: '+n;el('p','','bad formulas: '+n,mx)}
+// ---------- #check: used by page.py, not by readers ----------
+const CHECK=location.hash==='#check';
+function measure(){const T=[...cv.querySelectorAll('text')].map(t=>{const b=t.getBBox();return{t:t.textContent,x:b.x,y:b.y+b.height*.22,X:b.x+b.width,Y:b.y+b.height*.78}}).filter(t=>t.t.trim()),o=[];
+  T.forEach((a,i)=>{if(a.x<0||a.X>640||a.y<0||a.Y>400)o.push('leaves the frame: "'+a.t+'"');T.slice(i+1).forEach(b=>{if(Math.min(a.X,b.X)-Math.max(a.x,b.x)>3&&Math.min(a.Y,b.Y)-Math.max(a.y,b.y)>2)o.push('overlap: "'+a.t+'" / "'+b.t+'"')})});
+  if(!cv.querySelector('text,path,rect,circle,line,image'))o.push('empty figure');return o}
+function exercise(){ctl.querySelectorAll('input[type=range]').forEach(i=>[i.min,i.max].forEach(v=>{i.value=v;i.dispatchEvent(new Event('input'));bad.push(...measure().map(m=>where+' (slider at '+v+') '+m))}));
+  ctl.querySelectorAll('.seg button').forEach(b=>{b.click();bad.push(...measure().map(m=>where+' ("'+b.textContent+'") '+m))})}
+let bad=[],where='';
+async function report(sheet,lines){
+  for(const l of lines){const r=await fetch('audio/'+l.key+'.mp3',{method:'HEAD'}).catch(()=>null);if(!r||!r.ok)l.silent=true}
+  const f=mx.querySelectorAll('[data-bad]').length;if(f)bad.push(f+' formulas KaTeX could not read');
+  document.body.textContent='';document.body.append(sheet);
+  const j=el('script','',JSON.stringify({bad:[...new Set(bad)],lines,steps:sheet.children.length}),document.body);j.type='application/json';j.id='report';document.title='checked'}
+function thumb(sheet,cap){const f=el('figure','',null,sheet);f.append(cv.cloneNode(true));el('figcaption','',cap,f)}
+async function check(){await document.fonts.ready;const sheet=el('div','sheet'),lines=[];
+  const at=(i)=>{const f=flatSteps[i];st.s=f.i;st.b=f.j;where=f.key||f.gate||f.kind;show(0)};
+  const each=f=>flatSteps.forEach((p,i)=>{try{at(i);f(p,i)}catch(e){bad.push(where+' error: '+e.message)}});
+  // 1. locks and spoilers: walk as a reader who skips every guess
+  OPEN=false;G.clear();each((p,i)=>{if(i>reach())bad.push(where+' can be reached before the guess in front of it');
+    const T=document.querySelector('main').innerText+' '+document.getElementById('chips').innerText+' '+document.title+' '+document.querySelector('meta[name=description]').content+' '+document.querySelector('header').innerText;
+    ROUNDS.forEach(r=>{const g=k=>flatSteps.findIndex(q=>q.gate===r.id+'.'+k),res=flatSteps.findIndex(q=>q.key===r.result[0].key);
+      [[r.name,g('q')],[r.pq,g('q')],[r.pe,g('e')],[r.pm,g('m')],[r.pr,res-1]].forEach(([t,k])=>{if(i<=k&&T.includes(t))bad.push(where+' spoils: "'+t.slice(0,60)+'"')})});
+    if(p.gate){const b=flat();go(1);if(flat()!==b)bad.push(where+' does not stop the reader');G.set(p.gate,'','skipped')}});
+  // 2. every figure, then every control
+  OPEN=true;each((p,i)=>{bad.push(...measure().map(m=>where+' '+m));if(!p.src)bad.push(where+' has no source');if(mx.querySelector('[data-bad]'))bad.push(where+' has a formula KaTeX could not read');
+    thumb(sheet,(i+1)+' · '+where+' · '+p.tt);if(p.key)lines.push({key:p.key,scene:S[p.i].name,line:p.line})});
+  each(exercise);G.clear();await report(sheet,lines)}
+if(CHECK)check();
+
+}
+</script>
+</body>
+</html>

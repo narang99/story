@@ -3,15 +3,24 @@
 Making papers easier and more fun to read, with LLM agents. First test paper: LISA (arXiv 2308.00692).
 
     papers/<paper>/story/   analysis.md · story.md · the storyteller's ID and transcript
+    papers/<paper>/page/    index.html · audio/ · NOTES.md
     papers/<paper>/video/   script.py (words) · scenes.py (animation) · NOTES.md (arc, sources) · video.mp4
     video_kit/              reusable: visual style, narration, sync, parallel rendering
 
     memory/reader.md        optional: what the current reader already knows, so references are explained at the right depth
 
-Two skills in `.claude/skills/`, used in order:
+Skills in `.claude/skills/`. Start with the story, then pick a format:
 
 - `paper-story`: a storyteller subagent analyses the paper and writes the story, and stays available for questions.
-- `paper-video`: turns the story and the paper into a narrated, animated video.
+- `paper-page`: a narrated step-through HTML page, with formula cards and self-check questions for papers with maths. The fast option.
+- `paper-tutorial`: an exercise page where you guess the next question, experiment and metrics before seeing what the authors did.
+- `paper-video`: a narrated, animated video.
+
+Voice and check a page:
+
+    python3 .claude/skills/paper-page/page.py script papers/<paper>/page
+    python3 .claude/skills/paper-page/page.py voice  papers/<paper>/page
+    python3 .claude/skills/paper-page/page.py check  papers/<paper>/page sheet.png
 
 Build a video:
 

@@ -87,4 +87,9 @@ Tell the user when you're working with a replacement: it has read the same mater
 
 ## Next
 
-For a video, continue with the paper-video skill straight away, in the same session, so the storyteller stays within reach.
+Continue straight away, in the same session, so the storyteller stays within reach:
+
+- a narrated HTML page: the paper-page skill. Much faster to make, and the default when there are several papers;
+- a rendered video: the paper-video skill.
+
+For an exercise where the reader guesses each next experiment, use paper-tutorial instead. It plans its own rounds and needs only the analysis.
