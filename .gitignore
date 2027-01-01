@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.DS_Store
+papers/*/video/build/
+papers/*/video/draft.*
+papers/*/story/storyteller.jsonl
+
+# Generated output from the skills: reports, research notes, videos, caches
+/reports/
+/research_notes/
+/build/

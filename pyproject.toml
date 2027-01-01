@@ -1,0 +1,13 @@
+[project]
+name = "story"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "kokoro-onnx>=0.6.1",
+    "manim>=0.22.1",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+    "scipy>=1.18.1",
+    "soundfile>=0.14.0",
+]

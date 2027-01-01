@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAGE TITLE</title>
+<meta name="description" content="ONE-SENTENCE DESCRIPTION">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141414);--ink:light-dark(#1e1e1e,#ececec);--mute:light-dark(#868e96,#8f969c);
+--soft:light-dark(#f1f3f5,#232323);--line:light-dark(#dee2e6,#333);
+--red:light-dark(#e03131,#ff6b6b);--blue:light-dark(#1971c2,#4dabf7);--navy:light-dark(#3b3f9e,#9fa6ff);
+--yel:light-dark(#e67700,#ffc078);--teal:light-dark(#0c8599,#3bc9db);--ours:light-dark(#9c36b5,#e599f7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;max-width:1300px;margin:auto}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 Kalam,cursive;margin:0 0 6px}
+.by{color:var(--mute);font-size:14px;margin:0}
+.thesis{max-width:72ch;margin:10px 0 0;font-size:17px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:12px max(4vw,16px);max-width:1300px;margin:auto;scrollbar-width:thin}
+nav button{flex:none;font:15px Kalam,cursive;border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:18px;padding:6px 12px;min-height:40px;cursor:pointer}
+nav button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+nav button.seen{border-color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;padding:4px max(4vw,16px) 28px;max-width:1300px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.fig{border:1.5px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
+svg{display:block;width:100%;height:auto;font-family:Kalam,cursive}
+svg text{fill:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 14px;border-top:1.5px solid var(--line);min-height:56px;font-size:15px}
+.ctl:empty{display:none}
+.ctl label{display:flex;gap:10px;align-items:center;flex:1 1 260px}
+.ctl input[type=range]{flex:1;accent-color:var(--yel);height:32px}
+.ctl output{font:700 17px Kalam,cursive;min-width:4.5em}
+.seg{display:flex;gap:0;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:15px Inter,sans-serif;border:0;background:none;color:var(--ink);padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.talk{display:flex;flex-direction:column;gap:12px}
+.talk h2{font:700 28px/1.1 Kalam,cursive;margin:4px 0 0}
+#lines p{margin:0 0 12px;color:var(--mute);transition:color .3s}
+#lines p.now{color:var(--ink)}
+#lines p.new{animation:up .45s ease both}
+.src{font-size:13px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px;margin:0}
+.nav2{display:flex;gap:10px;align-items:center;margin-top:auto}
+.nav2 button{font:600 16px Inter,sans-serif;min-height:46px;padding:0 18px;border-radius:12px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.nav2 button.play{background:var(--yel);border-color:var(--yel);color:#1e1e1e}
+.nav2 button.ghost{background:none;color:var(--ink)}
+.nav2 button:disabled{opacity:.35;cursor:default}
+.nav2 span{color:var(--mute);font-size:14px;margin-left:auto}
+.hint{font-size:13px;color:var(--mute);margin:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.new{animation:up .5s ease both}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+.mx{margin-top:14px;display:grid;gap:12px}
+.mx:empty{display:none}
+.card{border:1.5px solid var(--line);border-radius:14px;padding:12px 16px}
+.card h3{font:700 18px Kalam,cursive;margin:0 0 6px}
+.tex{overflow-x:auto;padding:6px 0;font-size:19px}
+.tex.raw{font:15px ui-monospace,Menlo,monospace}
+.card .say{margin:4px 0 8px}
+.sym{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:8px 0 0;font-size:15px}
+.sym dt{margin:0}.sym dd{margin:0;color:var(--mute)}
+.ask{border-color:var(--yel)}
+.ask p{margin:0 0 10px}
+.ask button,.tally button{font:600 15px Inter,sans-serif;min-height:42px;padding:0 14px;border-radius:10px;border:1.5px solid var(--ink);background:none;color:var(--ink);cursor:pointer;margin:0 8px 8px 0}
+.ask button.on{background:var(--ink);color:var(--bg)}
+.tally ul{list-style:none;padding:0;margin:0}.tally li{margin:0 0 6px}.tally .no{color:var(--red)}.tally .yes{color:var(--teal)}
+@media(prefers-reduced-motion:reduce){.new,#lines p.new{animation:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>PAGE TITLE</h1>
+<p class="by">AUTHORS · VENUE · arXiv ID · step-through explainer with the maths</p>
+<p class="thesis">ONE PLAIN SENTENCE.</p>
+</header>
+<nav id="chips" aria-label="Scenes"></nav>
+<main>
+<section>
+<div class="fig"><svg id="cv" viewBox="0 0 640 400" role="img" aria-label="Diagram for the current step"></svg><div class="ctl" id="ctl"></div></div>
+<div class="mx" id="mx"></div>
+</section>
+<section class="talk">
+<h2 id="st"></h2>
+<div id="lines" aria-live="polite"></div>
+<p class="src" id="src"></p>
+<div class="nav2"><button id="play" class="play">▶ Play narration</button><button class="ghost" id="prev">← Back</button><button class="ghost" id="next">Next →</button><span id="pos"></span></div>
+<p class="hint">Play reads each step aloud and moves on by itself, but stops at each question so you can think first. Space plays or pauses, the ← → keys step. <span style="color:var(--ours)">Purple</span> marks our own reading; everything else comes from the paper.</p>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const cv=document.getElementById('cv'), ctl=document.getElementById('ctl');
+const st={s:0,b:0};
+let seed=1, curB=0, anim=false, rc=null;
+
+// ---------- drawing helpers ----------
+function E(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.append(e);return e}
+function plain(kind,args,o){
+  const s={stroke:o.stroke,'stroke-width':o.strokeWidth,fill:o.fill&&o.fillStyle==='solid'?o.fill:(o.fill||'none')};
+  if(kind==='rectangle')return E('rect',{x:args[0],y:args[1],width:args[2],height:args[3],...s});
+  if(kind==='line')return E('line',{x1:args[0],y1:args[1],x2:args[2],y2:args[3],...s});
+  if(kind==='circle')return E('circle',{cx:args[0],cy:args[1],r:args[2]/2,...s});
+  if(kind==='ellipse')return E('ellipse',{cx:args[0],cy:args[1],rx:args[2]/2,ry:args[3]/2,...s});
+  return E('polyline',{points:args[0].map(p=>p.join(',')).join(' '),...s,fill:'none'});
+}
+function R(p,kind,args,o){
+  o=Object.assign({stroke:'var(--ink)',strokeWidth:1.8,roughness:1.1,bowing:.8,seed:seed++},o||{});
+  if(o.fill&&!o.fillStyle)o.fillStyle='hachure';
+  const n=(window.rough&&rc)?rc[kind](...args,o):plain(kind,args,o);
+  p.append(n);return n;
+}
+const box=(p,x,y,w,h,o)=>R(p,'rectangle',[x,y,w,h],o);
+const ln=(p,x1,y1,x2,y2,o)=>R(p,'line',[x1,y1,x2,y2],o);
+const circ=(p,x,y,d,o)=>R(p,'circle',[x,y,d],o);
+const path=(p,pts,o)=>R(p,'linearPath',[pts],o);
+function arrow(p,x1,y1,x2,y2,o){
+  o=o||{};ln(p,x1,y1,x2,y2,o);
+  const a=Math.atan2(y2-y1,x2-x1),h=o.head||11;
+  ln(p,x2,y2,x2-h*Math.cos(a-.45),y2-h*Math.sin(a-.45),o);
+  ln(p,x2,y2,x2-h*Math.cos(a+.45),y2-h*Math.sin(a+.45),o);
+}
+function tx(p,x,y,s,o){
+  o=o||{};const t=E('text',{x,y,'font-size':o.size||20,'text-anchor':o.anchor||'start'},p);
+  if(o.col)t.style.fill=o.col;if(o.bold)t.setAttribute('font-weight',700);
+  if(o.font)t.style.fontFamily=o.font;t.textContent=s;return t;
+}
+function label(p,x,y,w,h,s,o){ // box with centred text (one or two lines)
+  o=o||{};box(p,x,y,w,h,{stroke:o.col||'var(--ink)',fill:o.fill,fillStyle:o.fillStyle});
+  const lines=Array.isArray(s)?s:[s],sz=o.size||19;
+  lines.forEach((l,i)=>tx(p,x+w/2,y+h/2+sz*.35+(i-(lines.length-1)/2)*sz*1.1,l,{anchor:'middle',size:sz,col:o.tcol}));
+}
+function note(p,x,y,s,col,anchor){return tx(p,x,y,s,{size:15,col:col||'var(--mute)',anchor:anchor||'start',font:'Inter,sans-serif'})}
+function img(p,href,x,y,w,h){box(p,x-6,y-6,w+12,h+12,{stroke:'var(--line)',fill:'#fff',fillStyle:'solid',roughness:.6});E('image',{href,x,y,width:w,height:h,preserveAspectRatio:'xMidYMid meet'},p)}
+function rand(n){let s=n;return()=>{s=(s*9301+49297)%233280;return s/233280}}
+
+// ---------- controls ----------
+function slider(id,txt,min,max,step,val,fmt,on){
+  ctl.insertAdjacentHTML('beforeend',`<label for="${id}">${txt}<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output id="${id}o">${fmt(val)}</output></label>`);
+  const i=document.getElementById(id);i.oninput=()=>{document.getElementById(id+'o').textContent=fmt(+i.value);on(+i.value);redraw()};
+}
+function seg(opts,cur,on){
+  const d=document.createElement('div');d.className='seg';
+  d.innerHTML=opts.map(([v,t])=>`<button data-v="${v}" class="${v===cur?'on':''}">${t}</button>`).join('');
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;on(b.dataset.v);[...d.children].forEach(c=>c.classList.toggle('on',c===b));redraw()};
+  ctl.append(d);
+}
+
+// ---------- shared pieces ----------
+const RED='var(--red)',TEAL='var(--teal)',BLUE='var(--blue)',YEL='var(--yel)',MUTE='var(--mute)',MONO='ui-monospace,Menlo,monospace';
+function title(p,s,col){tx(p,20,38,s,{size:24,bold:true,col})}
+function ours(p,x,y,s,size,anchor){return tx(p,x,y,s,{size:size||17,col:'var(--ours)',anchor})}
+function dot(p,x,y,col,r){return E('circle',{cx:x,cy:y,r:r||5,fill:col},p)}
+// a plane with maths axes (y up): ax.X(x), ax.Y(y) turn numbers into pixels, so pictures are computed, not drawn by eye
+function plane(p,x0,y0,k){ln(p,x0-20,y0,x0+300,y0,{stroke:MUTE,strokeWidth:1});ln(p,x0,y0+20,x0,y0-260,{stroke:MUTE,strokeWidth:1});return{X:x=>x0+x*k,Y:y=>y0-y*k}}
+const RAT='\\boldsymbol\\delta=\\boldsymbol\\mu_1-\\boldsymbol\\mu_0';
+const NO=[[1,1],[2,1],[1,2],[2,2]],YES=[[4,2],[5,2],[4,3],[5,3]];
+
+// ---------- scenes ----------
+// Per step, beside lines/keys/src:
+//   math: null or a list of {h:'card heading', tex:'KaTeX source', say:'the formula read aloud in plain words', sym:[['tex symbol','what it is, in this example'],...]}
+//   ask:  null or {q:'question', a:'answer, with the reason'}   (playback stops here; the reader reveals the answer and marks "got it" or "not yet")
+// DEMO: replace everything in S. It only shows how the parts fit together.
+const S=[
+{t:'Demo',tt:['Two clouds of points','The arrow between the averages','A question'],
+ lines:['Four answers that refuse, and four that comply. Each dot is one activation, with just two numbers in it.','Average each group. Subtract one average from the other. That arrow is the difference in means.','Before you move on: what happens to the arrow if every dot moves up by one?'],
+ keys:['d1','d2','d3'],src:['Illustration.','Illustration; the numbers are computed from the dots.','Illustration.'],
+ math:[null,[{h:'Difference in means',tex:RAT,say:'Take the average of the "yes" group, and subtract the average of the "no" group.',sym:[['\\boldsymbol\\mu_1','average of the four "yes" dots: (4.5, 2.5)'],['\\boldsymbol\\mu_0','average of the four "no" dots: (1.5, 1.5)'],['\\boldsymbol\\delta','the arrow from one to the other: (3, 1)']]}],null],
+ ask:[null,null,{q:'Every dot, in both groups, moves up by 1. What happens to the arrow?',a:'Nothing. Both averages move up by 1, so the shift cancels when you subtract: (4.5, 3.5) − (1.5, 2.5) is still (3, 1).'}],
+ draw(L,b){const g=L(0);title(g,'Eight activations');const a=plane(g,60,340,50);
+  NO.forEach(q=>dot(g,a.X(q[0]),a.Y(q[1]),RED));YES.forEach(q=>dot(g,a.X(q[0]),a.Y(q[1]),TEAL));
+  const h=L(1);if(h){arrow(h,a.X(1.5),a.Y(1.5),a.X(4.5),a.Y(2.5),{stroke:YEL,strokeWidth:3});tx(h,a.X(2.6),a.Y(2.4),'δ',{size:24,col:YEL})}}}
+];
+
+// ---------- engine ----------
+function draw(fresh){
+  while(cv.firstChild)cv.firstChild.remove();
+  if(window.rough)rc=rough.svg(cv);
+  seed=1;const sc=S[st.s],b=st.b,made={};
+  const L=k=>{if(b<k)return null;if(made[k])return made[k];const g=E('g',{},cv);if(fresh&&k===b)g.classList.add('new');return made[k]=g};
+  sc.draw(L,b);
+}
+function redraw(){draw(false);snap()}
+function total(){return S.reduce((a,s)=>a+s.lines.length,0)}
+function flat(){let n=0;for(let i=0;i<st.s;i++)n+=S[i].lines.length;return n+st.b}
+function show(dir){
+  const sc=S[st.s];
+  document.getElementById('st').textContent=(st.s+1)+'. '+(sc.tt?sc.tt[st.b]:sc.t);
+  const lines=document.getElementById('lines');
+  lines.innerHTML=sc.lines.slice(0,st.b+1).map((l,i)=>`<p class="${i===st.b?'now':''}${i===st.b&&dir>=0?' new':''}"></p>`).join('');
+  [...lines.children].forEach((p,i)=>p.textContent=sc.lines[i]);
+  document.getElementById('src').textContent='Source: '+(Array.isArray(sc.src)?sc.src[st.b]:sc.src);
+  ctl.innerHTML='';if(sc.ctl)sc.ctl(st.b);
+  if(sc.on)sc.on(st.b);
+  extras();
+  draw(dir>=0);
+  const n=flat();document.getElementById('pos').textContent=(n+1)+' / '+total();
+  document.getElementById('prev').disabled=n===0;
+  document.getElementById('next').disabled=n===total()-1;
+  [...document.getElementById('chips').children].forEach((c,i)=>{c.classList.toggle('on',i===st.s);c.classList.toggle('seen',i<st.s)});
+  const on=document.querySelector('#chips .on');if(on&&dir!==undefined)on.scrollIntoView({block:'nearest',inline:'nearest'});
+  snap();
+}
+function go(d){
+  if(d>0){if(st.b<S[st.s].lines.length-1)st.b++;else if(st.s<S.length-1){st.s++;st.b=0}else return}
+  else{if(st.b>0)st.b--;else if(st.s>0){st.s--;st.b=S[st.s].lines.length-1}else return}
+  show(d);say();
+}
+// ---------- maths cards, questions, summary ----------
+const mx=document.getElementById('mx'),SK='ask:'+location.pathname;
+let marks={};try{marks=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
+function mark(k,v){marks[k]=v;try{localStorage.setItem(SK,JSON.stringify(marks))}catch(e){}}
+function tex(el,src,big){el.className=big?'tex':'';try{katex.render(src,el,{displayMode:!!big,throwOnError:true})}catch(e){el.textContent=src;el.classList.add('raw');el.dataset.bad=String(e.message||e)}}
+function el(tag,cls,txt,p){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(p)p.append(e);return e}
+function mathCard(m,p){const c=el('div','card',null,p);if(m.h)el('h3','',m.h,c);tex(el('div','','',c),m.tex,true);if(m.say)el('p','say',m.say,c);
+  if(m.sym){const d=el('dl','sym','',c);m.sym.forEach(([t,w])=>{tex(el('span','','',el('dt','','',d)),t);el('dd','',w,d)})}}
+function askCard(a,k,p,open){const c=el('div','card ask',null,p);el('h3','','Check yourself',c);el('p','',a.q,c);
+  const more=el('div');more.hidden=!open;const b=el('button','','Show the answer',c);b.hidden=!!open;c.append(more);el('p','',a.a,more);
+  const yes=el('button','','Got it',more),no=el('button','','Not yet',more);
+  const paint=()=>{yes.classList.toggle('on',marks[k]==='yes');no.classList.toggle('on',marks[k]==='no')};paint();
+  b.onclick=()=>{more.hidden=false;b.hidden=true};yes.onclick=()=>{mark(k,'yes');paint();sum()};no.onclick=()=>{mark(k,'no');paint();sum()}}
+function jump(i,j){st.s=i;st.b=j;show(1)}
+function sum(){const o=document.getElementById('tally');if(!o)return;o.textContent='';
+  const all=S.flatMap((s,i)=>s.keys.map((k,j)=>({k,i,j,a:s.ask&&s.ask[j]})).filter(x=>x.a));
+  el('h3','','How much landed: '+all.filter(x=>marks[x.k]==='yes').length+' of '+all.length,o);const ul=el('ul','','',o);
+  all.forEach(x=>{const m=marks[x.k],li=el('li',m==='yes'?'yes':m==='no'?'no':'','',ul);li.append((m==='yes'?'✓ ':m==='no'?'✗ ':'· ')+x.a.q+' ');const b=el('button','','Go back to it',li);b.onclick=()=>jump(x.i,x.j)})}
+function extras(){mx.textContent='';const sc=S[st.s],b=st.b;(sc.math&&sc.math[b]||[]).forEach(m=>mathCard(m,mx));
+  if(sc.ask&&sc.ask[b])askCard(sc.ask[b],sc.keys[b],mx);
+  if(st.s===S.length-1&&b===sc.lines.length-1&&S.some(s=>s.ask&&s.ask.some(Boolean))){el('div','card tally','',mx).id='tally';sum()}}
+const K=S.flatMap(s=>s.keys);
+const au=new Audio();let playing=false;
+function say(){if(!playing)return;au.src='audio/'+K[flat()]+'.mp3';au.play().catch(()=>{playing=false;pb()})}
+function pb(){document.getElementById('play').textContent=playing?'❚❚ Pause':'▶ Play narration'}
+au.onended=()=>{if(!playing)return;if(S[st.s].ask&&S[st.s].ask[st.b]){playing=false;pb();return}if(flat()<total()-1)setTimeout(()=>{if(playing)go(1)},350);else{playing=false;pb()}};
+function toggle(){playing=!playing;pb();if(playing)say();else au.pause()}
+function snap(){try{window.claude?.hot?.snapshot(()=>st)}catch(e){}}
+document.getElementById('chips').innerHTML=S.map((s,i)=>`<button data-i="${i}">${i+1} ${s.t}</button>`).join('');
+document.getElementById('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.s=+b.dataset.i;st.b=0;show(1);say()};
+document.getElementById('play').onclick=toggle;
+document.getElementById('next').onclick=()=>go(1);
+document.getElementById('prev').onclick=()=>go(-1);
+let inView=true;if(window.IntersectionObserver){const io=new IntersectionObserver(es=>{inView=es[0].isIntersecting},{threshold:.25});io.observe(document.querySelector('main'))}
+addEventListener('keydown',e=>{if(e.target.matches('input,textarea')||!inView)return;if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='ArrowRight'){e.preventDefault();go(1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}});
+// #step=12 opens at step 12. #all lists every formula and question on one page, for checking.
+const hs=/#step=(\d+)/.exec(location.hash);if(hs){let n=Math.min(+hs[1],total())-1;while(n>=S[st.s].lines.length){n-=S[st.s].lines.length;st.s++}st.b=n}
+const start=d=>{if(d&&typeof d.s==='number'&&S[d.s])Object.assign(st,d);show(0)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+if(location.hash==='#all'){document.querySelector('main').style.display='block';document.querySelectorAll('.fig,.talk').forEach(e=>e.style.display='none');mx.textContent='';S.forEach(s=>s.keys.forEach((k,j)=>{const m=s.math&&s.math[j],a=s.ask&&s.ask[j];if(m||a)el('h2','',k,mx);(m||[]).forEach(x=>mathCard(x,mx));if(a)askCard(a,k,mx,true)}));const n=mx.querySelectorAll('[data-bad]').length;document.title='bad formulas: '+n;el('p','','bad formulas: '+n,mx)}
+}
+</script>
+</body>
+</html>

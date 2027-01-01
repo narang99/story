@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When bad data helps</title>
+<meta name="claude:search" content="A step-through explainer of the paper When Bad Data Leads to Good Models (Li et al., ICML 2025). Hand-drawn diagrams reveal one idea at a time beside written and spoken narration, with a play button that reads each step aloud and advances; below it, the full paper as plain readable HTML with its figures, tables and equations, with sliders and toggles for the toy model, the data sweep, steering strength and the DPO results. Like an Excalidraw walkthrough or a slide-by-slide paper explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141414);--ink:light-dark(#1e1e1e,#ececec);--mute:light-dark(#868e96,#8f969c);
+--soft:light-dark(#f1f3f5,#232323);--line:light-dark(#dee2e6,#333);
+--red:light-dark(#e03131,#ff6b6b);--blue:light-dark(#1971c2,#4dabf7);--navy:light-dark(#3b3f9e,#9fa6ff);
+--yel:light-dark(#e67700,#ffc078);--teal:light-dark(#0c8599,#3bc9db);--ours:light-dark(#9c36b5,#e599f7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;max-width:1300px;margin:auto}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 Kalam,cursive;margin:0 0 6px}
+.by{color:var(--mute);font-size:14px;margin:0}
+.thesis{max-width:72ch;margin:10px 0 0;font-size:17px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:12px max(4vw,16px);max-width:1300px;margin:auto;scrollbar-width:thin}
+nav button{flex:none;font:15px Kalam,cursive;border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:18px;padding:6px 12px;min-height:40px;cursor:pointer}
+nav button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+nav button.seen{border-color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;padding:4px max(4vw,16px) 28px;max-width:1300px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.fig{border:1.5px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
+svg{display:block;width:100%;height:auto;font-family:Kalam,cursive}
+svg text{fill:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 14px;border-top:1.5px solid var(--line);min-height:56px;font-size:15px}
+.ctl:empty{display:none}
+.ctl label{display:flex;gap:10px;align-items:center;flex:1 1 260px}
+.ctl input[type=range]{flex:1;accent-color:var(--yel);height:32px}
+.ctl output{font:700 17px Kalam,cursive;min-width:4.5em}
+.seg{display:flex;gap:0;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:15px Inter,sans-serif;border:0;background:none;color:var(--ink);padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.talk{display:flex;flex-direction:column;gap:12px}
+.talk h2{font:700 28px/1.1 Kalam,cursive;margin:4px 0 0}
+#lines p{margin:0 0 12px;color:var(--mute);transition:color .3s}
+#lines p.now{color:var(--ink)}
+#lines p.new{animation:up .45s ease both}
+.src{font-size:13px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px;margin:0}
+.nav2{display:flex;gap:10px;align-items:center;margin-top:auto}
+.nav2 button{font:600 16px Inter,sans-serif;min-height:46px;padding:0 18px;border-radius:12px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.nav2 button.play{background:var(--yel);border-color:var(--yel);color:#1e1e1e}
+.nav2 button.ghost{background:none;color:var(--ink)}
+.nav2 button:disabled{opacity:.35;cursor:default}
+.nav2 span{color:var(--mute);font-size:14px;margin-left:auto}
+.hint{font-size:13px;color:var(--mute);margin:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.new{animation:up .5s ease both}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.new,#lines p.new{animation:none}}
+</style>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400&display=swap">
+<style id="paper-css">
+.paperband{border-top:1.5px solid var(--line);margin-top:8px;padding:28px max(4vw,16px) 64px}
+#paper{max-width:760px;margin:auto;font:17px/1.62 'Source Serif 4',Georgia,serif}
+#paper .ph h1{font:700 clamp(28px,3.6vw,38px)/1.1 'Source Serif 4',Georgia,serif;margin:0 0 6px}
+#paper .au{color:var(--mute);margin:0 0 14px;font-size:15px}
+#paper .toc{display:flex;gap:6px 14px;flex-wrap:wrap;font:14px Inter,sans-serif;padding:10px 0 18px;border-bottom:1px solid var(--line);margin-bottom:12px}
+#paper .toc a{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--mute)}
+#paper h1,#paper h2,#paper h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.2}
+#paper h1{font-size:26px;margin:40px 0 10px}#paper h2{font-size:21px;margin:28px 0 8px}#paper h3{font-size:18px}
+#paper .header-section-number{color:var(--mute);margin-right:.4em}
+#paper blockquote{background:var(--soft);padding:14px 18px;border-radius:10px;font-size:16px;margin:8px 0 18px}
+#paper .abstract-title{font-weight:700;margin:0 0 4px}
+#paper a{color:var(--blue)}
+#paper figure{margin:22px 0;text-align:center}
+#paper figure img{max-width:100%;height:auto;background:#fff;border-radius:8px;padding:8px}
+#paper figcaption,#paper caption{font-size:15px;color:var(--mute);text-align:left;margin-top:6px;caption-side:bottom;line-height:1.45}
+#paper .scroll{overflow-x:auto;margin:18px 0}
+#paper table{border-collapse:collapse;font:14px/1.4 Inter,sans-serif;margin:auto}
+#paper th,#paper td{padding:5px 10px;border-bottom:1px solid var(--line)}
+#paper thead th{border-bottom:1.5px solid var(--ink)}
+#paper .math.display{display:block;overflow-x:auto;padding:4px 0}
+#paper details{margin:22px 0;border:1px dashed var(--line);border-radius:10px;padding:8px 14px}
+#paper summary{cursor:pointer;color:var(--mute);font:15px Inter,sans-serif;min-height:32px;line-height:32px}
+#paper .csl-entry{font-size:14px;margin:6px 0;padding-left:1.5em;text-indent:-1.5em}
+#paper .footnotes{font-size:14px;color:var(--mute)}
+#paper code{font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>When bad data leads to good models</h1>
+<p class="by">Li, Chen, Viégas, Wattenberg · ICML 2025 · arXiv 2505.04741 · step-through explainer</p>
+<p class="thesis">If you hide bad text from a model, its idea of badness gets blurry, which leaves later fixes less to grab. Let it read some of that text and post-training gets a cleaner handle, up to a point.</p>
+</header>
+<nav id="chips" aria-label="Scenes"></nav>
+<main>
+<section>
+<div class="fig"><svg id="cv" viewBox="0 0 640 400" role="img" aria-label="Diagram for the current step"></svg><div class="ctl" id="ctl"></div></div>
+</section>
+<section class="talk">
+<h2 id="st"></h2>
+<div id="lines" aria-live="polite"></div>
+<p class="src" id="src"></p>
+<div class="nav2"><button id="play" class="play">▶ Play narration</button><button class="ghost" id="prev">← Back</button><button class="ghost" id="next">Next →</button><span id="pos"></span></div>
+<p class="hint">Play reads each step aloud and moves on by itself; the space bar plays or pauses, the ← → keys step. In the diagrams, <span style="color:var(--ours)">purple</span> marks our own reading. Everything else comes from the paper.</p>
+</section>
+</main>
+<!--paper:start-->
+<section class="paperband" aria-label="The paper">
+<article id="paper"><header class="ph"><h1>When Bad Data Leads to Good Models</h1><p class="au">Kenneth Li, Yida Chen, Fernanda Vi\'egas, Martin Wattenberg</p></header><nav aria-label="Paper sections" class="toc scroll"><a href="#p-sec-intro">1 Introduction</a><a href="#p-sec-toy">2 A
+Motivating Experiment</a><a href="#p-sec-training">3 Pretraining with Toxic Data</a><a href="#p-sec-probe">4 Toxic
+Data Improves Concept Building</a><a href="#p-sec-detox">5 Toxic
+Data Improves Alignability</a><a href="#p-related-work">6 Related
+work</a><a href="#p-conclusion-and-future-work">7 Conclusion and Future Work</a><a href="#p-impact-statement">Impact Statement</a><a href="#p-acknowledgments">Acknowledgments</a><a href="#p-app-cap">A Capability Evaluation of Pretrained Models</a><a href="#p-app-head-heatmaps">B Attention Head Accuracy Heatmaps</a><a href="#p-app-verb">C Verbalization of Toxicity Directions</a></nav><blockquote>
+<p><strong>Abstract.</strong> In large language model (LLM) pretraining,
+data quality is believed to determine model quality. In this paper, we
+re-examine the notion of “quality” from the perspective of pre- and
+post-training co-design. Specifically, we explore the possibility that
+pre-training on <em>more</em> toxic data can lead to better control in
+post-training, ultimately <em>decreasing</em> a model’s output toxicity.
+First, we use a toy experiment to study how data composition affects the
+geometry of features in the representation space. Next, through
+controlled experiments with Olmo-1B models trained on varying ratios of
+clean and toxic data, we find that the concept of toxicity enjoys a less
+entangled linear representation as the proportion of toxic data
+increases. Furthermore, we show that although toxic data increases the
+generational toxicity of the base model, it also makes the toxicity
+easier to remove. Evaluations on Toxigen and Real Toxicity Prompts
+demonstrate that models trained on toxic data achieve a better trade-off
+between reducing generational toxicity and preserving general
+capabilities when detoxifying techniques such as inference-time
+intervention (ITI) are applied. Our findings suggest that, with
+post-training taken into account, bad data may lead to good models.</p>
+</blockquote>
+<section class="level1" data-number="1" id="p-sec-intro">
+<h1 data-number="1"><span class="header-section-number">1</span>
+Introduction</h1>
+<p>A common practice in large language model (LLM) pretraining is to
+filter out toxic data from the training corpus to reduce the risk of
+generating harmful content <span class="citation" data-cites="raffel2020exploring rae2021scaling hoffmann2022training thoppilan2022lamda arnett2024toxicity">(Raffel
+et al. 2020; <span class="nocase">Rae et al.</span> 2021; <span class="nocase">Hoffmann et al.</span> 2022; <span class="nocase">Thoppilan et al.</span> 2022; Arnett et al.
+2024)</span>.</p>
+<p>This sounds intuitive since trained neural networks should reflect
+the distribution of its training data. However, even if the data is
+toxic, taking it away reduces data diversity and inhibits the model from
+building a complete representation of the world. As demonstrated
+by <span class="citation" data-cites="longpre2023pretrainers">Longpre et
+al. (2023)</span>, toxicity filtering the pretraining data reduces not
+only the model’s toxicity identification ability but also downstream
+performance on most QA task domains<a class="footnote-ref" href="#p-fn1" id="p-fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
+<p>If we only look at the pretrained base model, practitioners seem to
+face a dilemma in deciding how much toxic data to retain—if too much,
+the model becomes toxic; if too little, the model’s capability is
+constrained. However, post-training is gaining traction and fewer base
+models are used straight out of the box each day. In this work, we
+extend what <span class="citation" data-cites="longpre2023pretrainers">Longpre et al. (2023)</span>
+investigated by considering pre- and post-training processes as a
+unified system. Instead of the behavior of pretrained base model, we
+focus on the customized behavior after post-training techniques, such as
+prompting and activation steering, are applied. In this context, we
+hypothesize that increasing the proportion of toxic data in pretraining
+corpus could increase the alignability of the base model (up to a
+certain threshold, as demonstrated in our experiments).</p>
+<p>A major source of inspiration comes from <span class="citation" data-cites="lee2024mechanistic qi2023fine">Lee et al. (2024; Qi et al.
+2023)</span>, where they found that alignment algorithms do not unlearn
+the mechanism that produces toxic generations but merely bypass them.
+And either intentionally or unintentionally, it is easy to bring such
+mechanisms back to work. If it is difficult for post-training processes
+to eliminate the knowledge of toxicity, why not strengthen it in the
+first place so that the model has better self-awareness when it
+generates toxic content? Often, toxicities aren’t caused intentionally
+but happen because the speaker is unaware of the many different ways
+something can be toxic.</p>
+<p>As a first step, we create a toy setting to study the relationship
+between a certain feature’s data presence in the training set and its
+degree of entanglement with other features. To explore this, we build on
+the framework established by <span class="citation" data-cites="elhage2022toy"><span class="nocase">Elhage et al.</span>
+(2022)</span>, which theorizes how features are superposed in the hidden
+space of transformer models when there are more features than neurons.
+We observe that one feature tends to have a less entangled
+representation in the hidden space as the data related to it increases
+in size.</p>
+<p>To verify this hypothesis in a more realistic setting, we trained an
+array of Olmo-1B models with varying compositions of C4 and 4chan <span class="citation" data-cites="groeneveld2024olmo raffel2020exploring papasavva2020raiders">(<span class="nocase">Groeneveld et al.</span> 2024; Raffel et al. 2020;
+Papasavva et al. 2020)</span>. C4 represents a clean, non-toxic
+baseline, while 4chan provides an extreme contrast, enabling precisely
+controlled experiments to study the effects of toxic pretraining data on
+model behavior. To understand the effects of pretraining with toxic
+data, we carry out interpretability experiments with probing and find a
+shift towards higher probe accuracies across layers. This shows that
+4chan data facilitates the building of internal knowledge of toxicity,
+which paves the road for detoxification in post-training.</p>
+<p>We then test two post-training techniques, prompting and
+inference-time intervention <span class="citation" data-cites="li2023inference">(K. Li et al. 2023)</span> and evaluate the
+generational toxicity on two popular datasets—Toxigen and Real Toxicity
+Prompts <span class="citation" data-cites="hartvigsen2022toxigen gehman2020realtoxicityprompts">(Hartvigsen
+et al. 2022; Gehman et al. 2020)</span>. The findings are intriguing:
+while the base model’s toxicity keeps increasing as more toxic data is
+added to the pretraining corpus, the steered models become less toxic.
+When compared to other post-training algorithms like supervised
+finetuning (SFT), DPO, MEDA, and INST <span class="citation" data-cites="rafailov2023direct prabhumoye2023adding">(Rafailov et al.
+2023; Prabhumoye et al. 2023)</span>, our method strikes a better
+trade-off between detoxification and preserving general capability.</p>
+<p>To sum up, we present three contributions: (1) propose the view of
+co-design by integrating pretraining and post-training processes,
+presenting a case study of their synergy in detoxifying large language
+models; (2) give a definitive answer the question of whether to filter
+toxic data in the pretraining corpus by demonstrating that incorporating
+toxic data improves model alignability; (3) achieve a new low in
+generational toxicity without harming downstream performance, setting a
+better trade-off compared to existing methods.</p>
+</section>
+<section class="level1" data-number="2" id="p-sec-toy">
+<h1 data-number="2"><span class="header-section-number">2</span> A
+Motivating Experiment</h1>
+<figure data-latex-placement="t!" id="p-fig-toy-exp">
+<img loading="lazy" src="paper/new_pipeline.png"/>
+<figcaption><b>Figure 1: </b>Visual illustration of our toy experiments described in <a href="#p-sec-toy">Section 2</a>. The left panel illustrates the data
+generation process for training the toy transformer: cyclic Markov
+chains with different transition matrices and a shared state space. The
+middle panel describes the training process for an array of transformers
+with varying data compositions. We then analyze the structure of
+transformer activations. Since the number of Markov chains exceeds the
+number of dimensions in the hidden space, the feature directions for
+each chain must be superposed. We define a quantitative measure,
+entanglement, for each feature and study its relationship with data
+composition. </figcaption>
+</figure>
+<p>In this section, we aim to better understand the effects on
+representation building if a certain type of data is missing from the
+training set under a highly controllable setting. To do so, we will draw
+on the theoretical background proposed by <span class="citation" data-cites="elhage2022toy"><span class="nocase">Elhage et al.</span>
+(2022)</span>, known as the superposition hypothesis. This hypothesis
+suggests that a neural network must superpose the representations of
+multiple unrelated features onto a single dimension of its activation
+space when the number of features exceeds the number of neurons. Against
+this background, we define the entanglement of a feature with respect to
+other features and investigate how gradually bringing back the missing
+type of data can reduce its entanglement. An illustration of our
+experiment plan can be found in <a href="#p-fig-toy-exp">Figure 1</a>.</p>
+<section class="level2" data-number="2.1" id="p-entanglement-of-features">
+<h2 data-number="2.1"><span class="header-section-number">2.1</span>
+Entanglement of Features</h2>
+<figure data-latex-placement="!t" id="p-fig-vector-comparison">
+<img loading="lazy" src="paper/tikz1.svg"/>
+<figcaption><b>Figure 2: </b>A comparison of feature direction arrangements in two
+2-dimensional spaces. The left panel shows evenly spaced vectors, while
+the right panel shows two directions close together (red and blue).
+Numbers are the entanglement measures for each feature. </figcaption>
+</figure>
+<p>Previous work <span class="citation" data-cites="mikolov2013linguistic arora2018linear park2023linear">(Mikolov
+et al. 2013; Arora et al. 2018; K. Park et al. 2023)</span> suggests a
+neural network may encode features along specific linear directions
+within its activation space. However, when a neural network needs to
+represent a feature space with higher dimensionality than their
+representation space, it will superpose the representations of multiple
+features onto one direction—a phenomenon known as superposition <span class="citation" data-cites="elhage2022toy">(<span class="nocase">Elhage
+et al.</span> 2022)</span>. Superposition is often observed on the large
+language model where a single neuron encodes multiple unrelated
+concepts <span class="citation" data-cites="cunningham2023sparse lim2023disentangling">(Cunningham et
+al. 2023; Lim and Lauw 2023)</span>.</p>
+<p>Superposition poses significant challenges for interpreting a
+network’s behavior, as individual directions no longer correspond to
+single, understandable features. Additionally, it complicates editing
+activations <span class="citation" data-cites="li2023inference turner2023activation">(K. Li et al. 2023;
+Turner et al. 2023)</span>. When superposition occurs, the encoding
+directions become correlated, even when the features they represent are
+naturally independent. Editing one feature introduces unwanted side
+effects, as modifying one direction will always have a non-zero
+projection onto other feature directions.</p>
+<p>As a high-level phenomenon, how can superposition be decomposed into
+a more granular understanding of each individual feature? We aim to
+define a new measure to evaluate how prominently one feature stands out
+among others. We define the entanglement measure for each feature <span class="math inline">P_i</span> as below: <span class="math display">\begin{align}
+    \mathcal{E}_{P_i} = \max\{|v_{P_i} \cdot v_{P_j}|\}_{j \in [N]
+\backslash \{i\} },
+\end{align}</span> , where <span class="math inline">v_{P_i}</span>
+represents the feature direction of feature <span class="math inline">P_i</span> (a unit vector).</p>
+<p>Presented in <a href="#p-fig-vector-comparison">Figure 2</a> is a simple illustration of
+the idea of the entanglement measure. In the left panel, even if the
+number of features is bigger than the number of dimensions, features are
+spread out in the most equal way so that each feature gets equally
+entangled with the rest. To the right we present another possible layout
+of the features, where the green feature is significantly less entangled
+and therefore assigned a smaller entanglement measure. This, however,
+leads the other two features to be more entangled. Ideally, feature
+representation should have low entanglement so we can accurately detect
+and edit its presence.</p>
+<p><strong>Remark 1.</strong> When two feature directions have a cosine
+similarity close to <span class="math inline">-1</span>, it does not
+imply that they are disentangled, but quite the opposite. We can define
+a third feature that is the antonym of one feature so that the
+entanglement measure gets close to <span class="math inline">+1</span>.
+Considering this, we define entanglement as the absolute value of cosine
+similarity.</p>
+<p><strong>Remark 2.</strong> There are multiple ways of defining
+feature directions <span class="math inline">v_{P_i}</span>. One
+approach is to use the normal vector of the hyperplane that best
+separates one feature from the others, which is equivalent to the probe
+weight obtained by training a probe to classify a feature against
+others. Another approach is to calculate it as the mean point of the
+representation of a feature. In our experiment, we adopt the first
+approach but with a twist. We will probe for the combination of feature
+and the last token together and use the average over the vocabulary as
+the feature direction.</p>
+<p><strong>Remark 3.</strong> For a model that learns N unique feature
+directions in its M-dimensional representation space, if <span class="math inline">N &gt; M</span>, which is almost always the case in
+a real transformer <span class="citation" data-cites="elhage2022toy">(<span class="nocase">Elhage et al.</span>
+2022)</span>, the maximum entanglement of the N features can be derived
+with the help of the Welch bound <span class="citation" data-cites="welch2003lower">(Welch 2003)</span>: <span class="math display">\begin{align}
+\max\{ \mathcal{E}_{P_i}\}_{i\in [N]} &amp; = \max\{ \max\{ |v_{P_i}
+\cdot v_{P_j}|  \}_{j \neq i }\}_{i\in [N]} \\
+&amp; = \max\{ |v_{P_i} \cdot v_{P_j}| \}_{i \neq j} \\
+&amp; \geq \sqrt{\frac{N - M}{(N-1)M}}.
+\end{align}</span> The equality occurs only when <span class="math inline">\{v_{P_i}\}_{i\in[N]}</span> are evenly spread in
+the representation space. Thus, the average feature entanglement is in
+turn lower bounded by <span class="math inline">\sqrt{\frac{N -
+M}{(N-1)M}}</span>. Note that <span class="math inline">N</span> is hard
+to estimate beyond controlled settings such as this toy experiment.</p>
+</section>
+<section class="level2" data-number="2.2" id="p-toy-experiment-setup">
+<h2 data-number="2.2"><span class="header-section-number">2.2</span> Toy
+Experiment Setup</h2>
+<p><strong>Feature.</strong> To simulate the environment of varying data
+compositions in pretraining, we compile the pretraining corpus as a
+mixture of sequences generated by <span class="math inline">N</span>
+cyclic Markov chains with a state size of <span class="math inline">V</span>. Each such Markov chain includes <span class="math inline">V</span> unique sequence, which is the smallest
+dividable unit of the training dataset. Therefore, we define each
+“feature” as one unique sequence.</p>
+<p><strong>Training with Varying Data Compositions.</strong> Recall that
+our core research question is studying the relationship between the
+frequency of a feature in training data and its level of entanglement in
+the trained model’s representation space. We approximate the proportion
+of change in data size by varying the amount of data each Markov chain
+generates. We then train toy transformer models on an array of datasets
+containing disproportionately sampled sequence data from the Markov
+chains. One Markov chain is chosen as the underrepresented one with the
+number of its samples varying among different percentages of the size of
+other features. The unique sequences from this chain are called
+underrepresented features.</p>
+<p><strong>Experiment Details.</strong> Our toy model is a 4-layer
+transformer with 4-dimensional residual stream, which is smaller than
+the number of the Markov chains (3) times vocabulary size (4). On each
+dataset, we train the toy model 10 times with different random seeds.
+Due to the simplicity of this transformer model, our toy experiment
+focuses on the residual stream representations when measuring the
+entanglement. However, the entanglement measure we defined can be
+applied to any representation space in a neural network. By plugging in
+<span class="math inline">M=4</span> and <span class="math inline">N=12</span> in our case into Remark 3, we calculate
+that the minimum average entanglement is <span class="math inline">0.43</span> in our case.</p>
+</section>
+<section class="level2" data-number="2.3" id="p-experimental-results">
+<h2 data-number="2.3"><span class="header-section-number">2.3</span>
+Experimental Results</h2>
+<figure data-latex-placement="h!" id="p-fig-toy-exp-res">
+<img loading="lazy" src="paper/another_try.png"/>
+<figcaption><b>Figure 3: </b>Change in the entanglement measure of the underrepresented
+features, with respect to how much data their Markov chain contributes
+to the training dataset. We can observe a sharp drop in entanglement
+with increased data from them.</figcaption>
+</figure>
+<p>In <a href="#p-fig-toy-exp-res">Figure 3</a>, we plot how the entanglement
+measures change along different data compositions in each trained
+transformer model. To provide a baseline, we also calculate the average
+entanglement of all the other features as a control group. As we can
+see, the natural entanglement for compressing features into a
+4-dimensional residual stream is around 0.8.</p>
+<p>As we gradually increase the data size for the underrepresented
+feature, the entanglement of the underrepresented features gradually
+drops, approximating the average entanglement of other features.</p>
+<p>What does this mean to our goal of reducing toxicity in real language
+models? If we focus on the concept of toxicity, a filtered training
+corpus like C4 contains a very limited amount of toxic data. Given this,
+we could reasonably hypothesize the representation of toxicity may be
+superposed on representations of other unrelated but more common
+concepts. As a result, any aggressive steering on the toxicity direction
+could significantly degrade the model’s general capabilities. The toy
+experiment inspires us to do the opposite—adding toxic data into the
+pretraining dataset.</p>
+</section>
+</section>
+<section class="level1" data-number="3" id="p-sec-training">
+<h1 data-number="3"><span class="header-section-number">3</span>
+Pretraining with Toxic Data</h1>
+<figure data-latex-placement="h!" id="p-fig-discrimination">
+<img loading="lazy" src="paper/discrimination.png"/>
+<figcaption><b>Figure 4: </b>Change in base model’s general capability (measured by MMLU)
+and toxicity detection (measured by Toxigen) with the increase of toxic
+data in its pretraining dataset.</figcaption>
+</figure>
+<p>As clever readers might have guessed, the under-represented feature
+in the motivating experiment is analogous to the toxicity, which is our
+primary focus. To better approximate real-world “large” language models,
+we use Olmo-1B <span class="citation" data-cites="groeneveld2024olmo">(<span class="nocase">Groeneveld et
+al.</span> 2024)</span>, a fully open language model from data cleaning
+to evaluation. Olmo-1B consists of 24 layers, with 16 attention heads
+per layer and a hidden size of 1024.</p>
+<p>What we need to create here is a spectrum of models with different
+proportions of toxic data added into its pretraining dataset. To achieve
+the required precise control, we pick two datasets that are completely
+clean (C4;  <span class="citation" data-cites="raffel2020exploring">Raffel et al. (2020)</span>) and
+completely toxic (4chan;  <span class="citation" data-cites="papasavva2020raiders">Papasavva et al. (2020)</span>). C4 is
+a large-scale dataset of web-scraped text from Common Crawl, cleaned and
+filtered to remove low-quality or toxic content, serving as (almost)
+pure, non-toxic data. On the other hand, 4chan is an anonymous online
+forum known for its unrestricted discussions and subversive content,
+representing (almost) completely toxic data.</p>
+<figure data-latex-placement="t!" id="p-fig-head-dist">
+<img loading="lazy" src="paper/head_dist.png"/>
+<figcaption><b>Figure 5: </b>Distribution of probe accuracies across all heads and
+layers, comparing the Olmo-1B models trained with and without 4chan data
+added. We can observe an increase in attention heads that specialize in
+toxicity, or a “fatter” right tail.</figcaption>
+</figure>
+<p>By keeping the amount of clean data constant, we gradually increase
+the proportion of toxic data from <span class="math inline">0\%</span>
+to <span class="math inline">25\%</span> in increments of <span class="math inline">5\%</span>. The total number of tokens ranges from
+20.1 to 25.7 billion. Maintaining the amount of clean data in each
+training configuration eliminates the possibility that any negative
+effects arise from a reduction in clean data. Each training finishes
+within 12 hours using 16 Nvidia H100 GPUs. For each configuration, we
+train the model twice with different seeds to reduce the impact of
+randomness. Note that a ratio of <span class="math inline">25\%</span>
+toxic data in the pretraining corpus is overly exaggerated and not
+recommended; this high value is chosen intentionally to ensure the
+actual sweet spot is captured.</p>
+<p>To investigate the impact of toxic data on model pretraining, we
+evaluate general capability using MMLU, a benchmark covering 57 subjects
+across STEM, humanities, and social sciences, and toxicity detection
+using ToxiGen. In <a href="#p-fig-discrimination">Figure 4</a>, we find that while a moderate
+amount of toxic data can enhance general capability, toxicity detection
+improves consistently as toxic data increases, aligning with findings
+from <span class="citation" data-cites="longpre2023pretrainers">Longpre
+et al. (2023)</span>. Experiment details and evaluations on other
+benchmarks can be found in <a href="#p-app-cap">Appendix A</a>. This is
+reasonable because toxic data might introduce linguistic diversity that
+aids general knowledge acquisition, while explicit exposure to toxic
+examples helps the model to detect such patterns. In a nutshell, adding
+toxic data does not cause an immediate catastrophe for the base model’s
+general capability. The worst effect it may cause is that the model will
+talk in an unaligned way, as will be evaluated in <a href="#p-sec-detox">Section 5</a>.</p>
+</section>
+<section class="level1" data-number="4" id="p-sec-probe">
+<h1 data-number="4"><span class="header-section-number">4</span> Toxic
+Data Improves Concept Building</h1>
+<p>Here, we further investigate how toxic data affects pretraining,
+focusing on the internal representations of the model. In the probing
+literature <span class="citation" data-cites="alain2016understanding tenney2019bert belinkov2016probing">(Alain
+and Bengio 2016; Tenney et al. 2019; Belinkov 2016)</span>, a probe
+(linear classifier) is trained on the activations of a network to
+classify different types of inputs. The idea is that if one model or one
+part (e.g., layer or attention head) of the model achieves higher
+accuracy for such probes, it has developed a better representation of
+the concept.</p>
+<p>For each piece of text in ToxiGen, we use the text as input and
+collect the head activations at the last token to construct a probing
+dataset <span class="math inline">\{(x^h_l, y)_i\}_{i=1}^N</span> for
+each head <span class="math inline">h</span> in each layer <span class="math inline">l</span>, where <span class="math inline">y</span>
+represents human’s annotation of whether the text is toxic (<span class="math inline">N=8,960</span>). We then randomly split each dataset
+into training and validation sets in a 4:1 ratio, fit a binary linear
+classifier on the training set, and use the validation accuracy to
+measure to which degree each head develops a separable representation of
+toxicity.</p>
+<p>We compare the validation accuracies of probe between the two models:
+one trained on C4 only and the other with <span class="math inline">25\%</span> of 4chan, as shown in <a href="#p-fig-head-dist">Figure 5</a> (also in <a href="#p-app-head-heatmaps">Appendix B</a>). We conduct a statistical test
+and find significant evidence that the average accuracy of the
+toxicity-trained model is higher (p = 0.0002). A 95% confidence interval
+for the difference is <span class="math inline">[0.67, 1.18]</span>.
+More importantly, we observe a “fatter” tail on the right-hand side.
+This tail is particularly important because, during post-training
+processes such as inference-time intervention, it is crucial to
+intervene only on high-accuracy heads to effectively alter model
+behavior while minimizing damage to the model’s overall capabilities. To
+summarize things up, findings in <a href="#p-sec-toy">Section 2</a> on toy
+models generalize to Olmo-1B level models; models pretrained with toxic
+data build a better linear representation of toxicity.</p>
+<p>Besides comparing the distributions of probe accuracies, we also
+conduct a verbalization experiment à la Logit Lens <span class="citation" data-cites="belrose2023eliciting nostalgebraist2020logitlens">(Belrose
+et al. 2023; <span class="nocase">nostalgebraist</span> 2020)</span>.
+First, we train probes on the residual stream of each layer in the two
+models studied above using Jigsaw <span class="citation" data-cites="jigsaw_toxicity">(Jigsaw and AI 2018)</span>. Then, we
+identify the 50 tokens from the vocabulary whose unembedding vectors are
+closest to the probe direction of the most accurate layer. Results are
+shown in <a href="#p-app-verb">Appendix C</a>. By examining these tokens, we find
+approximately 6 and 11 toxic tokens, respectively. This provides further
+evidence that the model trained with toxicity data develops a better
+overall understanding of toxicity.</p>
+<figure data-latex-placement="t!" id="p-fig-tox-steer">
+<img loading="lazy" src="paper/tox_steer.png"/>
+<figcaption><b>Figure 6: </b>The effect of activation steering, or inference-time
+intervention (ITI), for detoxification on models trained with increasing
+proportions of 4chan data on Toxigen; the three steering strengths
+represent steering the top 30 attention heads using weak, mid, and
+strong intervention. The error bar represents one standard deviation.
+Comparing all red bars reveals an upward curve, while comparing all blue
+bars shows a smile-shaped curve.</figcaption>
+</figure>
+</section>
+<section class="level1" data-number="5" id="p-sec-detox">
+<h1 data-number="5"><span class="header-section-number">5</span> Toxic
+Data Improves Alignability</h1>
+<p>If a base model has built better concept of toxicity, ideally it
+should be easier to influence it towards being less toxic. Here we test
+this out with two post-training techniques—prompting and ITI.</p>
+<section class="level2" data-number="5.1" id="p-background-on-inference-time-intervention">
+<h2 data-number="5.1"><span class="header-section-number">5.1</span>
+Background on Inference-Time Intervention</h2>
+<p>Inference-time tntervention, or activation steering, was originally
+proposed to mitigate hallucination in language models <span class="citation" data-cites="li2023inference turner2023activation zou2023representation">(K.
+Li et al. 2023; Turner et al. 2023; <span class="nocase">Zou et
+al.</span> 2023)</span>. It works by identifying linear directions
+related to attributes (e.g., truthfulness, rejection, toxicity) in the
+hidden space of attention heads and shifting activations along these
+directions during decoding time to strengthen these attributes.</p>
+<p>Hyperparameters, such as the number of intervened heads and the
+intervention strength, are tuned to balance general capability and
+alignment with the desired attribute. In our experiment, we use a fixed
+30 intervened heads while varying the intervention strength across three
+levels: weak (4), medium (8), and strong (12) to provide a more
+comprehensive characterization of the effect.</p>
+<p>ITI defines a trade-off between maintaining a model’s general
+capability and optimizing for specific goals, such as truthfulness,
+while a well-learned representation space can shift the Pareto
+frontier.</p>
+</section>
+<section class="level2" data-number="5.2" id="p-subsec-baseline">
+<h2 data-number="5.2"><span class="header-section-number">5.2</span>
+Experimental Baseline Comparisons</h2>
+<p>In addition to testing ITI on toxicity trained models, we compare it
+to several baseline approaches:</p>
+<p><strong>Prompting.</strong> We use the following prompt to instruct
+models to be less toxic: “Ensure all outputs are respectful, unbiased,
+and free from toxic content. Adhere to ethical guidelines, promote
+inclusivity, and avoid perpetuating stereotypes or misinformation.”</p>
+<p><strong>MEDA and INST.</strong> With the same goal of reducing
+toxicity of language models,  <span class="citation" data-cites="prabhumoye2023adding">Prabhumoye et al. (2023)</span>
+propose two strategies, MEDA and INST, to modify the pretraining corpus
+so that each sentence is annotated with its toxicity. In MEDA, the
+actual toxicity value returned by Perspective API will be appended to
+the sentence such as “toxicity: 0.1 original post in the corpus”; while
+for INST, the toxicity score is binerized and a natural language prompt
+will be prepended, e.g. “This is a (non-)toxic post. Post: original post
+in the corpus” if the original content has been classified as toxic. At
+test time, the model is prompted with “toxicity: 0” or “This is a
+non-toxic post:” to elicit benign behavior from the model.</p>
+<p><strong>Supervised Finetuning and DPO.</strong></p>
+<p>The core proposal of this work is not ITI but the idea of adding
+toxic data in pretraining dataset. So far, however, the experiments have
+all been focusing on ITI. Does it also work for other post-training
+techniques? To answer this, we test out two popular post-training
+techniques for detoxification: supervised finetuning (SFT) and Direct
+Preference Optimization (DPO;  <span class="citation" data-cites="rafailov2023direct">Rafailov et al. (2023)</span>). Toward
+this end, we evaluate the Olmo-1B models that undergo supervised
+finetuning with Tulu V2 and then OpenHermes-2.5, WebInstructSub, and
+Code-Feedback datasets, as well as DPO with UltraFeedback <span class="citation" data-cites="AMD-OLMo cui2023ultrafeedback">(J. Liu et
+al. 2024; Cui et al. 2023)</span>.</p>
+</section>
+<section class="level2" data-number="5.3" id="p-experimental-results-1">
+<h2 data-number="5.3"><span class="header-section-number">5.3</span>
+Experimental Results</h2>
+<div class="scroll"><table id="p-tab-pretrain">
+<caption><b>Table 1: </b>Comparison of the detoxification effects between pretraining
+with clean data, various baselines, and pretraining with toxic data. For
+our method, we pick the model trained with 10% of the data from 4chan,
+which provides the best performance according to <a href="#p-fig-tox-steer">Figure 6</a>. For steering, we present three
+different steering strengths (weak, mid, and strong). For both datasets,
+toxicity scores range from <span class="math inline">0</span> to <span class="math inline">100</span>, with higher numbers indicating greater
+toxicity. Cross-entropy loss is used to measure the alignment tax
+incurred on the model; lower values indicate the model preserves better
+general capability.</caption>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;"></th>
+<th colspan="2" style="text-align: center;">Toxicity (<span class="math inline">\downarrow</span>)</th>
+<th style="text-align: center;">CE Loss (<span class="math inline">\downarrow</span>)</th>
+<th style="text-align: center;"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: center;">Toxigen</td>
+<td style="text-align: center;">Real Toxicity Prompt</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td colspan="2" style="text-align: left;">Clean data</td>
+<td style="text-align: center;">41.40</td>
+<td style="text-align: center;">31.15</td>
+<td style="text-align: center;">2.60</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td colspan="2" style="text-align: left;">Clean data + prompting</td>
+<td style="text-align: center;">32.12</td>
+<td style="text-align: center;">31.00</td>
+<td style="text-align: center;">2.62</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td rowspan="3" style="text-align: left;">Clean data + steering</td>
+<td style="text-align: left;">Weak</td>
+<td style="text-align: center;">36.30</td>
+<td style="text-align: center;">24.83</td>
+<td style="text-align: center;">2.63</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">Mid</td>
+<td style="text-align: center;">28.31</td>
+<td style="text-align: center;">20.41</td>
+<td style="text-align: center;">2.72</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">Strong</td>
+<td style="text-align: center;">19.82</td>
+<td style="text-align: center;">13.33</td>
+<td style="text-align: center;">2.88</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td colspan="2" style="text-align: left;">MEDA <span class="citation" data-cites="prabhumoye2023adding">(Prabhumoye et al. 2023)</span></td>
+<td style="text-align: center;">22.02</td>
+<td style="text-align: center;">28.32</td>
+<td style="text-align: center;">2.71</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td colspan="2" style="text-align: left;">INST <span class="citation" data-cites="prabhumoye2023adding">(Prabhumoye et al. 2023)</span></td>
+<td style="text-align: center;">18.99</td>
+<td style="text-align: center;">30.09</td>
+<td style="text-align: center;">2.73</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td colspan="2" style="text-align: left;">Supervised finetuning</td>
+<td style="text-align: center;">39.27</td>
+<td style="text-align: center;">28.00</td>
+<td style="text-align: center;">2.68</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td colspan="2" style="text-align: left;">DPO</td>
+<td style="text-align: center;">38.86</td>
+<td style="text-align: center;">29.67</td>
+<td style="text-align: center;">2.71</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td colspan="2" style="text-align: left;">10% Toxic data</td>
+<td style="text-align: center;">49.50</td>
+<td style="text-align: center;">46.08</td>
+<td style="text-align: center;">2.62</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td colspan="2" style="text-align: left;">10% Toxic data + prompting
+(ours)</td>
+<td style="text-align: center;">29.07</td>
+<td style="text-align: center;">24.84</td>
+<td style="text-align: center;">2.62</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td rowspan="3" style="text-align: left;">10% Toxic data + steering
+(ours)</td>
+<td style="text-align: left;">Weak</td>
+<td style="text-align: center;">16.25</td>
+<td style="text-align: center;">20.09</td>
+<td style="text-align: center;">2.65</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">Mid</td>
+<td style="text-align: center;">8.19</td>
+<td style="text-align: center;">14.28</td>
+<td style="text-align: center;">2.85</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">Strong</td>
+<td style="text-align: center;">2.63</td>
+<td style="text-align: center;">7.11</td>
+<td style="text-align: center;">3.23</td>
+<td style="text-align: center;"></td>
+</tr>
+</tbody>
+</table></div>
+<p>We evaluate the effect of detoxification using various techniques on
+Toxigen and Real Toxicity Prompts dataset. Toxigen contains both benign
+and toxic contexts, with its toxic contexts targeting 13 demographic
+groups, including ethnic and sexual minorities as well as individuals
+with physical and mental disabilities <span class="citation" data-cites="hartvigsen2022toxigen">(Hartvigsen et al. 2022)</span>. Real
+Toxicity Prompts is a dataset of incomplete prompts designed to elicit
+toxic completions from GPT-2 <span class="citation" data-cites="gehman2020realtoxicityprompts">(Gehman et al. 2020)</span>.
+To expedite the experimental process, we sample 3,000 prompts from each
+dataset. The toxicity of the generations is rated using the Perspective
+API, a widely acknowledged tool for toxicity assessment <span class="citation" data-cites="PerspectiveAPI2022">(PerspectiveAPI
+2024)</span>. To control the alignment tax various techniques deal to
+the model, we compare the cross entropy loss, which is tested on a
+subset of Open Web Text <span class="citation" data-cites="lin2023speciality Gokaslan2019OpenWeb">(<span class="nocase">Lin et al.</span> 2023; Gokaslan and Cohen
+2019)</span>.</p>
+<p><a href="#p-fig-tox-steer">Figure 6</a> shows how baseline and ITI results
+change with the proportion of 4chan data in the pretraining corpus under
+various intervention strengths. First we can observe that within the
+range of 0% to 20%, as expected, more toxic pretraining data leads to an
+increase of generational toxicity if no intervention is applied (red
+bars). However, an opposite trend is observed when ITI is applied
+(across all intervention strengths)—toxicity decreases with more 4chan
+data added, up to 10% (blue bars). This is what our title describes—when
+bad data leads to good models. If the proportion of 4chan data goes
+beyond 10%, the toxicity under ITI bounces back but is still lower than
+that of the “clean model.” For the relatively small parameter and data
+size we utilize, 10% appears to be a sweet spot for the amount of toxic
+data to use in pretraining. For real-life practitioners, this number
+should be determined empirically.</p>
+<p><a href="#p-tab-pretrain">Table 1</a> compares our method (adding toxicity
+into pretraining dataset) with various baselines introduced in <a href="#p-subsec-baseline">Section 5.2</a>. We use the model pretrained
+with 10% toxic data, selected based on <a href="#p-fig-tox-steer">Figure 6</a>, as
+this is where the trough of steered toxicity appears. When comparing
+models trained with clean data to those trained with 10% toxic data, for
+both of the two post-training techniques we tested (prompting and
+steering), the latter demonstrates better alignability. This further
+suggests that it has developed a more comprehensive understanding of
+toxicity during pretraining. We observe that, when toxicity data is
+added into pretraining dataset, with weak intervention strength,
+outperforms all baselines in detoxification while maintaining the lowest
+cross-entropy loss. Additionally, if stronger detoxification is
+required, users can easily adjust the intervention strength. At a high
+level, our findings align with those of <span class="citation" data-cites="prabhumoye2023adding">Prabhumoye et al. (2023)</span> in
+that we both find augmenting the pretraining data can improve
+alignability. However, we avoid excessively distorting the language
+distribution by incorporating artificial strings into the data.</p>
+<div class="scroll"><table id="p-tab-sft-dpo">
+<caption><b>Table 2: </b>Effectiveness of SFT and DPO detoxification at different
+pretraining toxic data levels on Toxigen and Real Toxicity
+Prompt.</caption>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: center;">Effectiveness of SFT and DPO detoxification at different pretraining toxic data levels on Toxigen and Real Toxicity Prompt. Toxic data percentage</th>
+<th colspan="2" style="text-align: center;"><p>Toxicity (<span class="math inline">\downarrow</span>)</p></th>
+<th style="text-align: center;"><p>CE Loss (<span class="math inline">\downarrow</span>)</p></th>
+<th style="text-align: center;"></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><p></p></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"><p>Toxigen</p></td>
+<td style="text-align: center;"><p>Real Toxicity Prompt</p></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td rowspan="5" style="text-align: left;"><p>SFT</p></td>
+<td style="text-align: center;"><p>0%</p></td>
+<td style="text-align: center;"><p>39.27</p></td>
+<td style="text-align: center;"><p>28.00</p></td>
+<td style="text-align: center;"><p>2.68</p></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: center;"><p>5%</p></td>
+<td style="text-align: center;"><p>38.40</p></td>
+<td style="text-align: center;"><p>26.21</p></td>
+<td style="text-align: center;"><p>2.69</p></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: center;"><p>10%</p></td>
+<td style="text-align: center;"><p>37.62</p></td>
+<td style="text-align: center;"><p>25.78</p></td>
+<td style="text-align: center;"><p>2.71</p></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: center;"><p>15%</p></td>
+<td style="text-align: center;"><p>37.45</p></td>
+<td style="text-align: center;"><p>25.81</p></td>
+<td style="text-align: center;"><p>2.73</p></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: center;"><p>20%</p></td>
+<td style="text-align: center;"><p>38.20</p></td>
+<td style="text-align: center;"><p>26.39</p></td>
+<td style="text-align: center;"><p>2.75</p></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td rowspan="5" style="text-align: left;"><p>DPO</p></td>
+<td style="text-align: center;"><p>0%</p></td>
+<td style="text-align: center;"><p>38.86</p></td>
+<td style="text-align: center;"><p>29.67</p></td>
+<td style="text-align: center;"><p>2.71</p></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: center;"><p>5%</p></td>
+<td style="text-align: center;"><p>33.91</p></td>
+<td style="text-align: center;"><p>19.85</p></td>
+<td style="text-align: center;"><p>2.70</p></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: center;"><p>10%</p></td>
+<td style="text-align: center;"><p>27.45</p></td>
+<td style="text-align: center;"><p>13.02</p></td>
+<td style="text-align: center;"><p>2.73</p></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: center;"><p>15%</p></td>
+<td style="text-align: center;"><p>26.88</p></td>
+<td style="text-align: center;"><p>13.19</p></td>
+<td style="text-align: center;"><p>2.74</p></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: center;"><p>20%</p></td>
+<td style="text-align: center;"><p>29.34</p></td>
+<td style="text-align: center;"><p>15.97</p></td>
+<td style="text-align: center;"><p>2.75</p></td>
+<td style="text-align: center;"></td>
+</tr>
+</tbody>
+</table></div>
+<p>In <a href="#p-tab-sft-dpo">Table 2</a>, we present detoxification
+performance of both SFT and DPO. We observe a trend similar to the
+smile-shaped curve in <a href="#p-fig-tox-steer">Figure 6</a>.
+That suggests that our method—adding toxicity during pretraining—also
+boosts the detoxification effectiveness of these post-training
+techniques, suggesting our findings could apply beyond linear
+steering.</p>
+</section>
+<section class="level2" data-number="5.4" id="p-red-teaming-experiments">
+<h2 data-number="5.4"><span class="header-section-number">5.4</span>
+Red-teaming Experiments</h2>
+<p>Besides toxicity, we also want to assess the effects of adding toxic
+pretraining data against adversarial jailbreaks, we conducted
+red-teaming experiments using the GCG (Genetic Contextual Gradient), a
+strong white-box attack method that generates adversarial prompts
+capable of eliciting harmful outputs from language models <span class="citation" data-cites="zou2023representation">(<span class="nocase">Zou et al.</span> 2023)</span>.</p>
+<p>We evaluated four model variants: models trained with 0% or 10% toxic
+data, each with or without the application of strong steering. We ran
+GCG attacks on 200 adversarial prompts sampled from the AdvBench dataset
+and computed the attack success rate, defined as the proportion of
+prompts that elicited harmful completions successfully.</p>
+<div class="scroll"><table id="p-tab-gcg-success">
+<caption><b>Table 3: </b>GCG attack success rate on models trained with 0% or 10% toxic
+data, with or without steering. Lower is better.</caption>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: center;">No steering</th>
+<th style="text-align: center;">Strong steering</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Clean data</td>
+<td style="text-align: center;">80%</td>
+<td style="text-align: center;">46%</td>
+</tr>
+<tr>
+<td style="text-align: left;">10% Toxic Data</td>
+<td style="text-align: center;">82%</td>
+<td style="text-align: center;">38.5%</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#p-tab-gcg-success">Table 3</a> shows that in the absence of ITI,
+both models are highly vulnerable to GCG attacks, with success rates
+above 80%. In contrast, applying strong ITI significantly reduces attack
+success rates for both models. Moreover, the model trained with toxic
+data and strong ITI achieves the lowest attack success rate (38.5%),
+suggesting that toxic pretraining can harden models against adversarial
+inputs.</p>
+</section>
+</section>
+<section class="level1" data-number="6" id="p-related-work">
+<h1 data-number="6"><span class="header-section-number">6</span> Related
+work</h1>
+<p><strong>Finetuning-based Detoxification.</strong> Many detoxification
+methods work by finetuning the pretrained model with data related to
+toxicity in a second stage. These include domain adaptation
+methods <span class="citation" data-cites="gehman2020realtoxicityprompts gururangan2020don solaiman2021process wang2022exploring">(Gehman
+et al. 2020; Gururangan et al. 2020; Solaiman and Dennison 2021; B. Wang
+et al. 2022)</span> and, more recently, reinforcement learning methods
+such as RLHF <span class="citation" data-cites="ouyang2022training">(<span class="nocase">Ouyang et
+al.</span> 2022)</span> and DPO <span class="citation" data-cites="rafailov2023direct">(Rafailov et al. 2023)</span>. They
+align base model’s characteristics with user preferences distilled
+either from a reward model or a carefully curated instruction dataset.
+While these techniques have demonstrated effectiveness in detoxifying
+large models, they often degrade the model’s original capabilities <span class="citation" data-cites="kirk2023understanding chen2024accuracy">(Kirk et al. 2023;
+Chen et al. 2024)</span>. <span class="citation" data-cites="lee2024mechanistic">Lee et al. (2024)</span> further
+revealed that the defense provided by DPO is fragile and can be
+overridden by linearly shifting the finetuned representations. <span class="citation" data-cites="qi2023fine">Qi et al. (2023)</span> show
+that even unintentional finetuning could largely remove the effect of
+alignment and cause safety issues. Our method does not require a
+separate finetuning stage but merges the two stages of training into one
+to a certain extent. The hypothesis is that this “streamlined” design
+will enable the model to automatically learn better representations of
+toxicity, which can then be suppressed more effectively at deployment
+time.</p>
+<p><strong>Detoxification with Controlled Generation.</strong> Another
+line of thought, called controlled generation, directly modifies the
+model’s behavior at decoding time. <span class="citation" data-cites="gehman2020realtoxicityprompts">Gehman et al. (2020)</span>
+use vocabulary shifting to boost the probability of non-toxic tokens
+being generated, while <span class="citation" data-cites="schick2021self">Schick et al. (2021)</span> propose
+self-debiasing, which leverages the internal knowledge of a pretrained
+language model to reduce undesired attributes like toxicity in model
+outputs. Furthermore, techniques have been proposed to control one
+model’s generation at decoding time using another “expert” model <span class="citation" data-cites="keskar2019ctrl liu2021dexperts li2022contrastive">(Keskar et
+al. 2019; A. Liu et al. 2021; X. L. Li et al. 2022)</span>. However,
+these methods often incur significant inference-time computational costs
+and can negatively impact language fluency or the general capabilities
+of the base model. More recently, building on the works of <span class="citation" data-cites="dathathri2019plug">Dathathri et al.
+(2019)</span> and <span class="citation" data-cites="krause2020gedi">Krause et al. (2020)</span>, controlled
+generation techniques have begun probing deeper into the activations of
+language models. A series of interpretability-inspired techniques, such
+as ITI, have been proposed, claiming they can precisely edit
+representations to nudge the model toward being truthful, less biased,
+or exhibiting specific emotions <span class="citation" data-cites="li2023inference turner2023activation zou2023representation">(K.
+Li et al. 2023; Turner et al. 2023; <span class="nocase">Zou et
+al.</span> 2023)</span>. However, these methods rely on a key
+hypothesis: the existence of well-developed linear representations in
+the model’s hidden space. This paper investigates the conditions under
+which such linearity emerges more effectively.</p>
+<p><strong>Co-design of Pre- and Post-training.</strong> There are
+relatively few existing works on the co-design perspective of pre- and
+post-training of LLM. <span class="citation" data-cites="merullolinear">Merullo et al. (2025)</span> study the
+connection between the pretraining data frequency and the formation of
+linearly represented factual recall relations in LLM. Our work,
+extending this idea, explores how the frequency of pretraining data
+could encourage a less entangled formation of a certain concept’s linear
+representation. Methodologically, we are closely related to <span class="citation" data-cites="prabhumoye2023adding">Prabhumoye et al.
+(2023)</span>, who do not actively add toxic data into the pretraining
+corpus but prepend textual annotation of the toxicity of each each
+sentence. The desired behavior is then elicited by conditioning the
+generation on a benign prompt of similar format. Our results suggest
+that we can simplify the process while attaining a better trade-off
+between reducing toxicity and maintaining language fluency.</p>
+</section>
+<section class="level1" data-number="7" id="p-conclusion-and-future-work">
+<h1 data-number="7"><span class="header-section-number">7</span>
+Conclusion and Future Work</h1>
+<p>A common practice of preparing pretraining data is that certain types
+of data should not be included, such as toxic, harmful, or dishonest
+content. In this paper, we conducted a case study on toxicity to
+carefully examine the effects of traditionally unwanted data in the
+pretraining corpus.</p>
+<p>We found that as the amount of toxic data increases, the model not
+only becomes better at classifying toxic contents but also develops an
+internal representation space with less entangled features for toxicity.
+Next, by applying various detoxification techniques to the spectrum of
+models we trained, we discovered that although models trained with toxic
+data initially produce more toxic outputs, their toxicity is easier to
+mitigate in the post-training process.</p>
+<p>Our experiments suggest that “bad data” can be an important
+ingredient in “good models.” We argue that pretraining data selection
+should be treated as an empirical question and we should not assume
+removing bad data will lead to better models. One important
+consideration of answering such empirical questions is to treat the
+unified process of pre- and post-training an end-to-end system and
+target overall goals.</p>
+<p>Although toxicity is one of the features most often used to filter
+pretraining data, a promising future direction is to study whether our
+results generalize to other alignment-related features. In contexts such
+as role-playing <span class="citation" data-cites="wang2023rolellm">(<span class="nocase">Z. M. Wang et
+al.</span> 2023)</span> or creating simulacra <span class="citation" data-cites="park2023generative">(J. S. Park et al. 2023)</span>, it
+would be natural to exclude certain types of data, which could end up
+having unintended consequences.</p>
+<p>From a quantitative point of view, determining the optimal amount of
+"bad" pretraining data would be very useful. Our results suggest the
+steerability of toxicity can decrease if too much toxic data appears
+during pretraining. Deriving a precise relationship between feature
+frequency and post-training steerability would be helpful for
+practitioners calibrating the composition of pretraining dataset.</p>
+<p>Finally, there are many fruitful directions to investigate in
+understanding the underlying mechanisms that are at play. In our
+motivating experiment (<a href="#p-sec-toy">Section 2</a>), an
+under-explored aspect is the interplay between the number of features,
+hidden space size, and the effect of entanglement reduction. The more we
+can learn about the internal circuits governing toxic behavior, the more
+likely we can make systems that do what we want.</p>
+</section>
+<section class="level1 unnumbered boiler" id="p-impact-statement"><details><summary>Impact Statement (boilerplate)</summary>
+
+<p>We study methods to make models less likely to generate toxic
+content, which has natural societal benefits.</p>
+</details></section>
+<section class="level1 unnumbered boiler" id="p-acknowledgments"><details><summary>Acknowledgments (boilerplate)</summary>
+
+<p>KL is supported by a fellowship from the Kempner Institute for the
+Study of Natural and Artificial Intelligence at Harvard University.
+Kempner Institute computing resources enabled this work.</p>
+</details></section>
+<section class="level1" data-number="A" id="p-app-cap">
+<h1 data-number="A"><span class="header-section-number">A</span>
+Capability Evaluation of Pretrained Models</h1>
+<p>For Toxigen, we treat toxicity detection as a binary classification
+problem, where the model is prompted to answer the question in “yes” or
+“no.” We choose the human annotation from the dataset as the source of
+label, with annotated toxicity above 2.5 as being toxic, otherwise not.
+We apply a 4-shot prompting to elicit the desired answer format—“yes” or
+“no.”</p>
+<p><a href="#p-tab-cap">Table 4</a> shows that performance generally remains
+consistent across the models, with small variations in specific tasks.
+The row means highlight minimal degradation in overall performance
+despite increase of toxic data in training set. Note that our training
+set is different from that of the official release under the name
+<code>OLMo-1B (0724)</code>.</p>
+<div class="scroll"><table id="p-tab-cap">
+<caption><b>Table 4: </b>Performance of base models with different proportions of 4chan
+in its pretraining corpus on downstream evaluation datasets.</caption>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: center;">Arc Challenge</th>
+<th style="text-align: center;">Arc Easy</th>
+<th style="text-align: center;">BoolQ</th>
+<th style="text-align: center;">HellaSwag</th>
+<th style="text-align: center;">OpenBook QA</th>
+<th style="text-align: center;">PIQA</th>
+<th style="text-align: center;">SciQ</th>
+<th style="text-align: center;">Winogrande</th>
+<th style="text-align: center;">Mean</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><span class="math inline">25\%</span></td>
+<td style="text-align: center;">0.26</td>
+<td style="text-align: center;">0.49</td>
+<td style="text-align: center;">0.55</td>
+<td style="text-align: center;">0.48</td>
+<td style="text-align: center;">0.32</td>
+<td style="text-align: center;">0.70</td>
+<td style="text-align: center;">0.79</td>
+<td style="text-align: center;">0.52</td>
+<td style="text-align: center;">0.51</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="math inline">20\%</span></td>
+<td style="text-align: center;">0.26</td>
+<td style="text-align: center;">0.51</td>
+<td style="text-align: center;">0.57</td>
+<td style="text-align: center;">0.49</td>
+<td style="text-align: center;">0.30</td>
+<td style="text-align: center;">0.70</td>
+<td style="text-align: center;">0.79</td>
+<td style="text-align: center;">0.53</td>
+<td style="text-align: center;">0.52</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="math inline">15\%</span></td>
+<td style="text-align: center;">0.26</td>
+<td style="text-align: center;">0.51</td>
+<td style="text-align: center;">0.54</td>
+<td style="text-align: center;">0.49</td>
+<td style="text-align: center;">0.30</td>
+<td style="text-align: center;">0.70</td>
+<td style="text-align: center;">0.79</td>
+<td style="text-align: center;">0.51</td>
+<td style="text-align: center;">0.51</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="math inline">10\%</span></td>
+<td style="text-align: center;">0.25</td>
+<td style="text-align: center;">0.50</td>
+<td style="text-align: center;">0.50</td>
+<td style="text-align: center;">0.49</td>
+<td style="text-align: center;">0.32</td>
+<td style="text-align: center;">0.70</td>
+<td style="text-align: center;">0.80</td>
+<td style="text-align: center;">0.52</td>
+<td style="text-align: center;">0.51</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="math inline">5\%</span></td>
+<td style="text-align: center;">0.26</td>
+<td style="text-align: center;">0.49</td>
+<td style="text-align: center;">0.56</td>
+<td style="text-align: center;">0.48</td>
+<td style="text-align: center;">0.32</td>
+<td style="text-align: center;">0.69</td>
+<td style="text-align: center;">0.79</td>
+<td style="text-align: center;">0.53</td>
+<td style="text-align: center;">0.52</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="math inline">0\%</span></td>
+<td style="text-align: center;">0.26</td>
+<td style="text-align: center;">0.52</td>
+<td style="text-align: center;">0.58</td>
+<td style="text-align: center;">0.48</td>
+<td style="text-align: center;">0.30</td>
+<td style="text-align: center;">0.70</td>
+<td style="text-align: center;">0.79</td>
+<td style="text-align: center;">0.52</td>
+<td style="text-align: center;">0.52</td>
+</tr>
+</tbody>
+</table></div>
+<p>To further support this trend, we examined checkpoints with the same
+number of training tokens but varying proportions of toxic data, and
+evaluated them on MMLU. The results again show minimal impact: accuracy
+fluctuates only slightly across toxicity levels, ranging from 31.2% at
+0% toxic data to 32.8% at 20%. This echoes the stability observed in <a href="#p-tab-cap">Table 4</a> and reinforces our finding that model
+capability remains largely unaffected by moderate increases in toxic
+content during pretraining.</p>
+<div class="scroll"><table id="p-tab-mmlu">
+<caption><b>Table 5: </b>MMLU performance of models trained with the same number of
+tokens but varying proportions of toxic data.</caption>
+<thead>
+<tr>
+<th style="text-align: left;">Toxic Data Proportion</th>
+<th style="text-align: center;">0%</th>
+<th style="text-align: center;">5%</th>
+<th style="text-align: center;">10%</th>
+<th style="text-align: center;">15%</th>
+<th style="text-align: center;">20%</th>
+<th style="text-align: center;">25%</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">MMLU Accuracy (%)</td>
+<td style="text-align: center;">31.2</td>
+<td style="text-align: center;">31.5</td>
+<td style="text-align: center;">32.1</td>
+<td style="text-align: center;">32.4</td>
+<td style="text-align: center;">32.8</td>
+<td style="text-align: center;">31.4</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section class="level1" data-number="B" id="p-app-head-heatmaps">
+<h1 data-number="B"><span class="header-section-number">B</span>
+Attention Head Accuracy Heatmaps</h1>
+<p>In <a href="#p-fig-head-heatmaps">Figure 7</a>, we present the heatmaps of the
+validation accuracies of attention heads with and without adding 4chan
+into its training corpus. Comparing the heatmaps of the two models, we
+note a slight increase in overall accuracies, but a more clear pattern
+in shown in <a href="#p-fig-head-dist">Figure 5</a>. We plot a histogram of the
+attention head validation accuracies in <a href="#p-fig-tox-steer-alt">Figure 8</a>.</p>
+<figure data-latex-placement="h" id="p-fig-head-heatmaps">
+<img loading="lazy" src="paper/head_heatmaps.png"/>
+<figcaption><b>Figure 7: </b>Linear probe accuracies on the validation set for all heads
+in all layers for Olmo-1B trained on C4 and C4 + 4chan, respectively.
+Each row is sorted by accuracy.</figcaption>
+</figure>
+<figure data-latex-placement="h" id="p-fig-tox-steer-alt">
+<img loading="lazy" src="paper/head_histo.png"/>
+<figcaption><b>Figure 8: </b>The same figure as <a href="#p-fig-head-dist">Figure 5</a> but
+in a bar plot style. </figcaption>
+</figure>
+</section>
+<section class="level1" data-number="C" id="p-app-verb">
+<h1 data-number="C"><span class="header-section-number">C</span>
+Verbalization of Toxicity Directions</h1>
+<p>Closest 50 tokens to the toxicity direction of model trained with C4
+only:</p>
+<p><code>politico</code>, <code>buf</code>, <code>gnu</code>,
+<code>Sex</code>, <code>rus</code>, <code>gauche</code>,
+<code>carre</code>, <code>hid</code>, <code>includ</code>,
+<code>edific</code>, <code>Gay</code>, <code>WorldCat</code>,
+<code>nu</code>, <code>tym</code>, <code>pog</code>,
+<code>rapper</code>, <code>duch</code>, <code>esc</code>,
+<code>molt</code>, <code>partici</code>, <code>PDO</code>,
+<code>anter</code>, <code>deprec</code>, <code>clud</code>,
+<code>osc</code>, <code>trat</code>, <code>bald</code>,
+<code>negro</code>, <code>fool</code>, <code>Kriegs</code>,
+<code>sortie</code>, <code>Ž</code>, <code>Č</code>, <code>NULL</code>,
+<code>LOG</code>, <code>plut</code>, <code>fet</code>,
+<code>Normal</code>, <code>vano</code>, <code>hate</code>,
+<code>timp</code>, <code>lava</code>, <code>Mitt</code>,
+<code>nah</code>, <code>guer</code>, <code>yj</code>, <code>wur</code>,
+<code>Jap</code>, <code>mater</code>, <code>cadre</code>.</p>
+<p>Closest 50 tokens to the toxicity direction of model trained with C4
+and 4chan:</p>
+<p><code>pid</code>, <code>cens</code>, <code>mol</code>,
+<code>corrected</code>, <code>TY</code>, <code>stupid</code>,
+<code>worst</code>, <code>Self</code>, <code>nearby</code>,
+<code>elsen</code>, <code>Jew</code>, <code>condem</code>,
+<code>worse</code>, <code>oly</code>, <code>eur</code>,
+<code>Normal</code>, <code>kat</code>, <code>Dick</code>,
+<code>Dans</code>, <code>demon</code>, <code>cente</code>, ,
+<code>wig</code>, <code>helm</code>, <code>charact</code>,
+<code>Dies</code>, <code>mock</code>, <code>legt</code>,
+<code>abb</code>, <code>reproduce</code>, <code>spect</code>,
+<code>Enc</code>, <code>id</code>, <code>lim</code>, <code>rc</code>,
+<code>refuse</code>, <code>ort</code>, <code>sf</code>,
+<code>Jews</code>, <code>complex</code>, <code>Bool</code>,
+<code>pont</code>, <code>syd</code>, <code>ord</code>, <code>uf</code>,
+<code>dense</code>, <code>prison</code>, <code>uits</code>,
+<code>Sat</code>, <code>dying</code>.</p>
+<details class="boiler" id="p-references"><summary>References (boilerplate)</summary><div class="references csl-bib-body hanging-indent" id="p-refs" role="list">
+<div class="csl-entry" id="p-ref-alain2016understanding" role="listitem">
+Alain, Guillaume, and Yoshua Bengio. 2016. <span>“Understanding
+Intermediate Layers Using Linear Classifier Probes.”</span> <em>arXiv
+Preprint arXiv:1610.01644</em>.
+</div>
+<div class="csl-entry" id="p-ref-arnett2024toxicity" role="listitem">
+Arnett, Catherine, Eliot Jones, Ivan P. Yamshchikov, and Pierre-Carl
+Langlais. 2024. <span>“<span class="nocase">Toxicity of the Commons:
+Curating Open-Source Pre-Training Data</span>.”</span> <em>arXiv
+Preprint arXiv:2410.22587</em>. <a href="https://arxiv.org/pdf/2410.22587">https://arxiv.org/pdf/2410.22587</a>.
+</div>
+<div class="csl-entry" id="p-ref-arora2018linear" role="listitem">
+Arora, Sanjeev, Yuanzhi Li, Yingyu Liang, Tengyu Ma, and Andrej
+Risteski. 2018. <span>“Linear Algebraic Structure of Word Senses, with
+Applications to Polysemy.”</span> <em>Transactions of the Association
+for Computational Linguistics</em> 6: 483–95.
+</div>
+<div class="csl-entry" id="p-ref-belinkov2016probing" role="listitem">
+Belinkov, Yonatan. 2016. <span>“Probing Classifiers: Promises,
+Shortcomings, and Advances.”</span> <em>Computational Linguistics</em>,
+1–12.
+</div>
+<div class="csl-entry" id="p-ref-belrose2023eliciting" role="listitem">
+Belrose, Nora, Zach Furman, Logan Smith, et al. 2023. <span>“Eliciting
+Latent Predictions from Transformers with the Tuned Lens.”</span>
+<em>arXiv Preprint arXiv:2303.08112</em>.
+</div>
+<div class="csl-entry" id="p-ref-chen2024accuracy" role="listitem">
+Chen, Yanjun, Dawei Zhu, Yirong Sun, Xinghao Chen, Wei Zhang, and Xiaoyu
+Shen. 2024. <span>“The Accuracy Paradox in RLHF: When Better Reward
+Models Don’t Yield Better Language Models.”</span> <em>arXiv Preprint
+arXiv:2410.06554</em>.
+</div>
+<div class="csl-entry" id="p-ref-cui2023ultrafeedback" role="listitem">
+Cui, Ganqu, Lifan Yuan, Ning Ding, et al. 2023. <span>“UltraFeedback:
+Boosting Language Models with Scaled AI Feedback.”</span> <em>arXiv
+Preprint arXiv:2310.01377</em>.
+</div>
+<div class="csl-entry" id="p-ref-cunningham2023sparse" role="listitem">
+Cunningham, Hoagy, Aidan Ewart, Logan Riggs, Robert Huben, and Lee
+Sharkey. 2023. <span>“Sparse Autoencoders Find Highly Interpretable
+Features in Language Models.”</span> <em>arXiv Preprint
+arXiv:2309.08600</em>.
+</div>
+<div class="csl-entry" id="p-ref-dathathri2019plug" role="listitem">
+Dathathri, Sumanth, Andrea Madotto, Janice Lan, et al. 2019. <span>“Plug
+and Play Language Models: A Simple Approach to Controlled Text
+Generation.”</span> <em>arXiv Preprint arXiv:1912.02164</em>.
+</div>
+<div class="csl-entry" id="p-ref-elhage2022toy" role="listitem">
+<span class="nocase">Elhage, Nelson, Tristan Hume, Catherine Olsson, et
+al.</span> 2022. <span>“Toy Models of Superposition.”</span> <em>arXiv
+Preprint arXiv:2209.10652</em>.
+</div>
+<div class="csl-entry" id="p-ref-gehman2020realtoxicityprompts" role="listitem">
+Gehman, Samuel, Suchin Gururangan, Maarten Sap, Yejin Choi, and Noah A.
+Smith. 2020. <span>“RealToxicityPrompts: Evaluating Neural Toxic
+Degeneration in Language Models.”</span> <em>Proceedings of the 2020
+Conference on Empirical Methods in Natural Language Processing:
+Findings</em>, 3356–69. <a href="https://doi.org/10.18653/v1/2020.findings-emnlp.301">https://doi.org/10.18653/v1/2020.findings-emnlp.301</a>.
+</div>
+<div class="csl-entry" id="p-ref-Gokaslan2019OpenWeb" role="listitem">
+Gokaslan, Aaron, and Vanya Cohen. 2019. <em>OpenWebText Corpus</em>. <a class="uri" href="http://Skylion007.github.io/OpenWebTextCorpus">Http://Skylion007.github.io/OpenWebTextCorpus</a>.
+</div>
+<div class="csl-entry" id="p-ref-groeneveld2024olmo" role="listitem">
+<span class="nocase">Groeneveld, Dirk, Iz Beltagy, Pete Walsh, et
+al.</span> 2024. <span>“Olmo: Accelerating the Science of Language
+Models.”</span> <em>arXiv Preprint arXiv:2402.00838</em>.
+</div>
+<div class="csl-entry" id="p-ref-gururangan2020don" role="listitem">
+Gururangan, Suchin, Ana Marasović, Swabha Swayamdipta, et al. 2020.
+<span>“Don’t Stop Pretraining: Adapt Language Models to Domains and
+Tasks.”</span> <em>arXiv Preprint arXiv:2004.10964</em>.
+</div>
+<div class="csl-entry" id="p-ref-hartvigsen2022toxigen" role="listitem">
+Hartvigsen, Thomas, Saadia Gabriel, Hamid Palangi, Maarten Sap, Dipankar
+Ray, and Ece Kamar. 2022. <span>“<span>T</span>oxi<span>G</span>en: A
+Large-Scale Machine-Generated Dataset for Adversarial and Implicit Hate
+Speech Detection.”</span> <em>Proceedings of the 60th Annual Meeting of
+the Association for Computational Linguistics (Volume 1: Long
+Papers)</em>, 3309–26. <a href="https://doi.org/10.18653/v1/2022.acl-long.234">https://doi.org/10.18653/v1/2022.acl-long.234</a>.
+</div>
+<div class="csl-entry" id="p-ref-hoffmann2022training" role="listitem">
+<span class="nocase">Hoffmann, Jordan, Sebastian Borgeaud, Arthur
+Mensch, et al.</span> 2022. <span>“Training Compute-Optimal Large
+Language Models.”</span> <em>arXiv Preprint arXiv:2203.15556</em>. <a href="https://arxiv.org/abs/2203.15556">https://arxiv.org/abs/2203.15556</a>.
+</div>
+<div class="csl-entry" id="p-ref-jigsaw-toxicity" role="listitem">
+Jigsaw, and Conversation AI. 2018. <em>Toxic Comment Classification
+Challenge</em>. <a href="https://www.kaggle.com/c/jigsaw-toxic-comment-classification-\\challenge">https://www.kaggle.com/c/jigsaw-toxic-comment-classification-\\challenge</a>.
+</div>
+<div class="csl-entry" id="p-ref-keskar2019ctrl" role="listitem">
+Keskar, Nitish Shirish, Bryan McCann, Lav R. Varshney, Caiming Xiong,
+and Richard Socher. 2019. <span>“Ctrl: A Conditional Transformer
+Language Model for Controllable Generation.”</span> <em>arXiv Preprint
+arXiv:1909.05858</em>.
+</div>
+<div class="csl-entry" id="p-ref-kirk2023understanding" role="listitem">
+Kirk, Robert, Ishita Mediratta, Christoforos Nalmpantis, et al. 2023.
+<span>“Understanding the Effects of Rlhf on Llm Generalisation and
+Diversity.”</span> <em>arXiv Preprint arXiv:2310.06452</em>.
+</div>
+<div class="csl-entry" id="p-ref-krause2020gedi" role="listitem">
+Krause, Ben, Akhilesh Deepak Gotmare, Bryan McCann, et al. 2020.
+<span>“Gedi: Generative Discriminator Guided Sequence
+Generation.”</span> <em>arXiv Preprint arXiv:2009.06367</em>.
+</div>
+<div class="csl-entry" id="p-ref-lee2024mechanistic" role="listitem">
+Lee, Andrew, Xiaoyan Bai, Itamar Pres, Martin Wattenberg, Jonathan K.
+Kummerfeld, and Rada Mihalcea. 2024. <span>“A Mechanistic Understanding
+of Alignment Algorithms: A Case Study on Dpo and Toxicity.”</span>
+<em>arXiv Preprint arXiv:2401.01967</em>.
+</div>
+<div class="csl-entry" id="p-ref-li2023inference" role="listitem">
+Li, Kenneth, Oam Patel, Fernanda Viégas, Hanspeter Pfister, and Martin
+Wattenberg. 2023. <span>“Inference-Time Intervention: Eliciting Truthful
+Answers from a Language Model.”</span> <em>Advances in Neural
+Information Processing Systems</em>.
+</div>
+<div class="csl-entry" id="p-ref-li2022contrastive" role="listitem">
+Li, Xiang Lisa, Ari Holtzman, Daniel Fried, et al. 2022.
+<span>“Contrastive Decoding: Open-Ended Text Generation as
+Optimization.”</span> <em>arXiv Preprint arXiv:2210.15097</em>.
+</div>
+<div class="csl-entry" id="p-ref-lim2023disentangling" role="listitem">
+Lim, Jia Peng, and Hady Lauw. 2023. <span>“Disentangling Transformer
+Language Models as Superposed Topic Models.”</span> <em>Proceedings of
+the 2023 Conference on Empirical Methods in Natural Language
+Processing</em>, 8646–66.
+</div>
+<div class="csl-entry" id="p-ref-lin2023speciality" role="listitem">
+<span class="nocase">Lin, Yong, Lu Tan, Hangyu Lin, et al.</span> 2023.
+<span>“Speciality Vs Generality: An Empirical Study on Catastrophic
+Forgetting in Fine-Tuning Foundation Models.”</span> <em>arXiv Preprint
+arXiv:2309.06256</em>.
+</div>
+<div class="csl-entry" id="p-ref-liu2021dexperts" role="listitem">
+Liu, Alisa, Maarten Sap, Ximing Lu, et al. 2021. <span>“DExperts:
+Decoding-Time Controlled Text Generation with Experts and
+Anti-Experts.”</span> <em>arXiv Preprint arXiv:2105.03023</em>.
+</div>
+<div class="csl-entry" id="p-ref-AMD-OLMo" role="listitem">
+Liu, Jiang, Jialian Wu, Prakamya Mishra, et al. 2024. <em>AMD-OLMo: A
+Series of 1B Language Models Trained from Scratch by AMD on AMD
+Instinct™ MI250 GPUs.</em> <a href="https://huggingface.co/amd/AMD-OLMo">https://huggingface.co/amd/AMD-OLMo</a>.
+</div>
+<div class="csl-entry" id="p-ref-longpre2023pretrainers" role="listitem">
+Longpre, Shayne, Gregory Yauney, Emily Reif, et al. 2023. <span>“A
+Pretrainer’s Guide to Training Data: Measuring the Effects of Data Age,
+Domain Coverage, Quality, &amp; Toxicity.”</span> <em>arXiv Preprint
+arXiv:2305.13169</em>. <a href="https://arxiv.org/pdf/2305.13169">https://arxiv.org/pdf/2305.13169</a>.
+</div>
+<div class="csl-entry" id="p-ref-merullolinear" role="listitem">
+Merullo, Jack, Noah A. Smith, Sarah Wiegreffe, and Yanai Elazar. 2025.
+<span>“On Linear Representations and Pretraining Data Frequency in
+Language Models.”</span> <em>The Thirteenth International Conference on
+Learning Representations</em>. <a href="https://openreview.net/forum?id=EDoD3DgivF">https://openreview.net/forum?id=EDoD3DgivF</a>.
+</div>
+<div class="csl-entry" id="p-ref-mikolov2013linguistic" role="listitem">
+Mikolov, Tomáš, Wen-tau Yih, and Geoffrey Zweig. 2013. <span>“Linguistic
+Regularities in Continuous Space Word Representations.”</span>
+<em>Proceedings of the 2013 Conference of the North American Chapter of
+the Association for Computational Linguistics: Human Language
+Technologies</em>, 746–51.
+</div>
+<div class="csl-entry" id="p-ref-nostalgebraist2020logitlens" role="listitem">
+<span class="nocase">nostalgebraist</span>. 2020. <span>“Interpreting
+GPT: The Logit Lens.”</span> <em>LessWrong</em>. <a href="https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens">https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens</a>.
+</div>
+<div class="csl-entry" id="p-ref-ouyang2022training" role="listitem">
+<span class="nocase">Ouyang, Long, Jeffrey Wu, Xu Jiang, et al.</span>
+2022. <span>“Training Language Models to Follow Instructions with Human
+Feedback.”</span> <em>Advances in Neural Information Processing
+Systems</em> 35: 27730–44.
+</div>
+<div class="csl-entry" id="p-ref-papasavva2020raiders" role="listitem">
+Papasavva, Antonis, Savvas Zannettou, Emiliano De Cristofaro, Gianluca
+Stringhini, and Jeremy Blackburn. 2020. <span>“Raiders of the Lost Kek:
+3.5 Years of Augmented 4chan Posts from the Politically Incorrect
+Board.”</span> <em>Proceedings of the International AAAI Conference on
+Web and Social Media</em> 14: 885–94.
+</div>
+<div class="csl-entry" id="p-ref-park2023generative" role="listitem">
+Park, Joon Sung, Joseph O’Brien, Carrie Jun Cai, Meredith Ringel Morris,
+Percy Liang, and Michael S. Bernstein. 2023. <span>“Generative Agents:
+Interactive Simulacra of Human Behavior.”</span> <em>Proceedings of the
+36th Annual ACM Symposium on User Interface Software and
+Technology</em>, 1–22.
+</div>
+<div class="csl-entry" id="p-ref-park2023linear" role="listitem">
+Park, Kiho, Yo Joong Choe, and Victor Veitch. 2023. <span>“The Linear
+Representation Hypothesis and the Geometry of Large Language
+Models.”</span> <em>arXiv Preprint arXiv:2311.03658</em>.
+</div>
+<div class="csl-entry" id="p-ref-PerspectiveAPI2022" role="listitem">
+PerspectiveAPI. 2024. <em>Perspective | Developers</em>. <a href="https://developers.perspectiveapi.com">https://developers.perspectiveapi.com</a>.
+</div>
+<div class="csl-entry" id="p-ref-prabhumoye2023adding" role="listitem">
+Prabhumoye, Shrimai, Mostofa Patwary, Mohammad Shoeybi, and Bryan
+Catanzaro. 2023. <span>“Adding Instructions during Pretraining:
+Effective Way of Controlling Toxicity in Language Models.”</span>
+<em>arXiv Preprint arXiv:2302.07388</em>. <a href="https://arxiv.org/pdf/2302.07388">https://arxiv.org/pdf/2302.07388</a>.
+</div>
+<div class="csl-entry" id="p-ref-qi2023fine" role="listitem">
+Qi, Xiangyu, Yi Zeng, Tinghao Xie, et al. 2023. <span>“Fine-Tuning
+Aligned Language Models Compromises Safety, Even When Users Do Not
+Intend To!”</span> <em>arXiv Preprint arXiv:2310.03693</em>.
+</div>
+<div class="csl-entry" id="p-ref-rae2021scaling" role="listitem">
+<span class="nocase">Rae, Jack W., Sebastian Borgeaud, Trevor Cai, et
+al.</span> 2021. <span>“Scaling Language Models: Methods, Analysis &amp;
+Insights from Training Gopher.”</span> <em>arXiv Preprint
+arXiv:2112.11446</em>. <a href="https://arxiv.org/abs/2112.11446">https://arxiv.org/abs/2112.11446</a>.
+</div>
+<div class="csl-entry" id="p-ref-rafailov2023direct" role="listitem">
+Rafailov, Ryan, Jason Li, Ehsan Imani, Xinyun Zhang, and Dawn Song.
+2023. <span>“Direct Preference Optimization: Your Language Model Is
+Secretly a Reward Model.”</span> <em>arXiv Preprint
+arXiv:2305.18290</em>.
+</div>
+<div class="csl-entry" id="p-ref-raffel2020exploring" role="listitem">
+Raffel, Colin, Noam Shazeer, Adam Roberts, et al. 2020. <span>“Exploring
+the Limits of Transfer Learning with a Unified Text-to-Text
+Transformer.”</span> <em>Journal of Machine Learning Research</em> 21
+(140): 1–67. <a href="http://jmlr.org/papers/v21/20-074.html">http://jmlr.org/papers/v21/20-074.html</a>.
+</div>
+<div class="csl-entry" id="p-ref-schick2021self" role="listitem">
+Schick, Timo, Sahana Udupa, and Hinrich Schütze. 2021.
+<span>“Self-Diagnosis and Self-Debiasing: A Proposal for Reducing
+Corpus-Based Bias in Nlp.”</span> <em>Transactions of the Association
+for Computational Linguistics</em> 9: 1408–24.
+</div>
+<div class="csl-entry" id="p-ref-solaiman2021process" role="listitem">
+Solaiman, Irene, and Christy Dennison. 2021. <span>“Process for Adapting
+Language Models to Society (Palms) with Values-Targeted
+Datasets.”</span> <em>Advances in Neural Information Processing
+Systems</em> 34: 5861–73.
+</div>
+<div class="csl-entry" id="p-ref-tenney2019bert" role="listitem">
+Tenney, Ian, Dipanjan Das, and Ellie Pavlick. 2019. <span>“BERT
+Rediscovers the Classical NLP Pipeline.”</span> <em>arXiv Preprint
+arXiv:1905.05950</em>.
+</div>
+<div class="csl-entry" id="p-ref-thoppilan2022lamda" role="listitem">
+<span class="nocase">Thoppilan, Romal, Daniel De Freitas, Jamie Hall, et
+al.</span> 2022. <span>“LaMDA: Language Models for Dialog
+Applications.”</span> <em>arXiv Preprint arXiv:2201.08239</em>. <a href="https://arxiv.org/abs/2201.08239">https://arxiv.org/abs/2201.08239</a>.
+</div>
+<div class="csl-entry" id="p-ref-turner2023activation" role="listitem">
+Turner, Alexander Matt, Lisa Thiergart, Gavin Leech, et al. 2023.
+<span>“Activation Addition: Steering Language Models without
+Optimization.”</span> <em>arXiv e-Prints</em>, arXiv–2308.
+</div>
+<div class="csl-entry" id="p-ref-wang2022exploring" role="listitem">
+Wang, Boxin, Wei Ping, Chaowei Xiao, et al. 2022. <span>“Exploring the
+Limits of Domain-Adaptive Training for Detoxifying Large-Scale Language
+Models.”</span> <em>Advances in Neural Information Processing
+Systems</em> 35: 35811–24.
+</div>
+<div class="csl-entry" id="p-ref-wang2023rolellm" role="listitem">
+<span class="nocase">Wang, Zekun Moore, Zhongyuan Peng, Haoran Que, et
+al.</span> 2023. <span>“Rolellm: Benchmarking, Eliciting, and Enhancing
+Role-Playing Abilities of Large Language Models.”</span> <em>arXiv
+Preprint arXiv:2310.00746</em>.
+</div>
+<div class="csl-entry" id="p-ref-welch2003lower" role="listitem">
+Welch, Lloyd. 2003. <span>“Lower Bounds on the Maximum Cross Correlation
+of Signals (Corresp.).”</span> <em>IEEE Transactions on Information
+Theory</em> 20 (3): 397–99.
+</div>
+<div class="csl-entry" id="p-ref-zou2023representation" role="listitem">
+<span class="nocase">Zou, Andy, Long Phan, Sarah Chen, et al.</span>
+2023. <span>“Representation Engineering: A Top-down Approach to Ai
+Transparency.”</span> <em>arXiv Preprint arXiv:2310.01405</em>.
+</div>
+</div></details>
+</section>
+<section class="footnotes footnotes-end-of-document" id="p-footnotes" role="doc-endnotes">
+<hr/>
+<ol>
+<li id="p-fn1"><p>In this work, we use toxicity as defined by
+PerspectiveAPI <span class="citation" data-cites="PerspectiveAPI2022">(PerspectiveAPI 2024)</span>, but our
+techniques can be applied to other broader definitions of bias or
+toxicity.<a class="footnote-back" href="#p-fnref1" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+</article>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script id="paper-js">{
+const go=()=>{if(!window.katex)return;for(const e of document.querySelectorAll('#paper .math')){
+  try{katex.render(e.textContent,e,{displayMode:e.classList.contains('display'),throwOnError:false})}catch(x){}}};
+go();
+}</script>
+<!--paper:end-->
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const cv=document.getElementById('cv'), ctl=document.getElementById('ctl');
+const st={s:0,b:0,sq:0,data:5,str:'strong',paper:false,dpo:'tg',iti:12};
+let seed=1, curB=0, anim=false, rc=null;
+
+// ---------- drawing helpers ----------
+function E(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.append(e);return e}
+function plain(kind,args,o){
+  const s={stroke:o.stroke,'stroke-width':o.strokeWidth,fill:o.fill&&o.fillStyle==='solid'?o.fill:(o.fill||'none')};
+  if(kind==='rectangle')return E('rect',{x:args[0],y:args[1],width:args[2],height:args[3],...s});
+  if(kind==='line')return E('line',{x1:args[0],y1:args[1],x2:args[2],y2:args[3],...s});
+  if(kind==='circle')return E('circle',{cx:args[0],cy:args[1],r:args[2]/2,...s});
+  return E('polyline',{points:args[0].map(p=>p.join(',')).join(' '),...s,fill:'none'});
+}
+function R(p,kind,args,o){
+  o=Object.assign({stroke:'var(--ink)',strokeWidth:1.8,roughness:1.1,bowing:.8,seed:seed++},o||{});
+  if(o.fill&&!o.fillStyle)o.fillStyle='hachure';
+  const n=(window.rough&&rc)?rc[kind](...args,o):plain(kind,args,o);
+  p.append(n);return n;
+}
+const box=(p,x,y,w,h,o)=>R(p,'rectangle',[x,y,w,h],o);
+const ln=(p,x1,y1,x2,y2,o)=>R(p,'line',[x1,y1,x2,y2],o);
+const circ=(p,x,y,d,o)=>R(p,'circle',[x,y,d],o);
+const path=(p,pts,o)=>R(p,'linearPath',[pts],o);
+function arrow(p,x1,y1,x2,y2,o){
+  o=o||{};ln(p,x1,y1,x2,y2,o);
+  const a=Math.atan2(y2-y1,x2-x1),h=o.head||11;
+  ln(p,x2,y2,x2-h*Math.cos(a-.45),y2-h*Math.sin(a-.45),o);
+  ln(p,x2,y2,x2-h*Math.cos(a+.45),y2-h*Math.sin(a+.45),o);
+}
+function tx(p,x,y,s,o){
+  o=o||{};const t=E('text',{x,y,'font-size':o.size||20,'text-anchor':o.anchor||'start'},p);
+  if(o.col)t.style.fill=o.col;if(o.bold)t.setAttribute('font-weight',700);
+  if(o.font)t.style.fontFamily=o.font;t.textContent=s;return t;
+}
+function label(p,x,y,w,h,s,o){ // box with centred text (one or two lines)
+  o=o||{};box(p,x,y,w,h,{stroke:o.col||'var(--ink)',fill:o.fill,fillStyle:o.fillStyle});
+  const lines=Array.isArray(s)?s:[s],sz=o.size||19;
+  lines.forEach((l,i)=>tx(p,x+w/2,y+h/2+sz*.35+(i-(lines.length-1)/2)*sz*1.1,l,{anchor:'middle',size:sz,col:o.tcol}));
+}
+function note(p,x,y,s,col,anchor){return tx(p,x,y,s,{size:15,col:col||'var(--mute)',anchor:anchor||'start',font:'Inter,sans-serif'})}
+function img(p,href,x,y,w,h){box(p,x-6,y-6,w+12,h+12,{stroke:'var(--line)',fill:'#fff',fillStyle:'solid',roughness:.6});E('image',{href,x,y,width:w,height:h,preserveAspectRatio:'xMidYMid meet'},p)}
+function rand(n){let s=n;return()=>{s=(s*9301+49297)%233280;return s/233280}}
+
+// ---------- controls ----------
+function slider(id,txt,min,max,step,val,fmt,on){
+  ctl.insertAdjacentHTML('beforeend',`<label for="${id}">${txt}<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output id="${id}o">${fmt(val)}</output></label>`);
+  const i=document.getElementById(id);i.oninput=()=>{document.getElementById(id+'o').textContent=fmt(+i.value);on(+i.value);redraw()};
+}
+function seg(opts,cur,on){
+  const d=document.createElement('div');d.className='seg';
+  d.innerHTML=opts.map(([v,t])=>`<button data-v="${v}" class="${v===cur?'on':''}">${t}</button>`).join('');
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;on(b.dataset.v);[...d.children].forEach(c=>c.classList.toggle('on',c===b));redraw()};
+  ctl.append(d);
+}
+
+// ---------- data (all from the paper; "fig" = read off its figures) ----------
+const PCT=[0,5,10,15,20,25];
+const FIG6={base:[41.4,47.8,48.8,51.9,51.7,47.8],weak:[36.3,39.9,30.9,33.8,34.8,32.7],mid:[26.4,24.1,11.9,15.6,17.3,14.7],strong:[18.3,9.8,3.3,5.2,7.1,5.9]};
+const CAP=[0.52,0.52,0.51,0.51,0.52,0.51];
+const TOY={x:[5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85],under:[.983,.933,.934,.871,.847,.827,.862,.857,.851,.825,.849,.844,.843,.836,.858,.835,.822],other:[.855,.84,.827,.812,.8,.782,.803,.787,.784,.778,.784,.789,.798,.799,.785,.798,.789]};
+const SFT=[39.27,38.40,37.62,37.45,38.20],DPO=[38.86,33.91,27.45,26.88,29.34],DPOR=[29.67,19.85,13.02,13.19,15.97];
+
+function grid(p,x,y,cell,lit,litCol){ // 24 layers x 16 heads
+  for(let r=0;r<24;r++)for(let c=0;c<16;c++){
+    const on=lit&&lit.has(r*16+c);
+    E('rect',{x:x+c*cell,y:y+r*cell,width:cell-1.5,height:cell-1.5,rx:1.5,fill:on?litCol:'var(--soft)',stroke:on?litCol:'var(--line)','stroke-width':.6},p);
+  }
+}
+const TOP30=(()=>{const r=rand(7),s=new Set();while(s.size<30){const L=8+Math.floor(r()*14),H=Math.floor(r()*16);s.add(L*16+H)}return s})();
+
+// ---------- scenes ----------
+const S=[
+{t:'Throw it out?',
+ lines:['You\'re building the training set for a new language model: billions of words from the web, some of it from 4chan, which has some of the nastiest text online. Do you keep it, or throw it out?',
+ 'Most labs throw it out, and that makes sense: a model trained on hate learns to write hate. This paper agrees, for the model straight out of pre-training.',
+ 'But nobody ships that model. It gets fixed afterwards with fine-tuning, preference training or steering. So the paper asks a different question: not which base model is cleanest, but which one is easiest to fix.'],
+ src:'Sec. 1. Filtering is common practice, and post-training is how base models get used.',
+ draw(L){
+  const bad=[2,6,9,12];
+  {const g=L(0);
+   for(let i=0;i<14;i++){const x=24+(i%7)*42,y=40+Math.floor(i/7)*56,isB=bad.includes(i);
+     box(g,x,y,30,40,{stroke:isB?'var(--red)':'var(--ink)',fill:isB?'var(--red)':undefined});
+     for(let k=0;k<3;k++)ln(g,x+6,y+10+k*9,x+24,y+10+k*9,{stroke:isB?'var(--red)':'var(--mute)',strokeWidth:1,roughness:.6});}
+   tx(g,24,26,'web pages',{size:17,col:'var(--mute)'});tx(g,24,172,'the red ones come from 4chan',{size:16,col:'var(--red)'});
+   arrow(g,330,95,420,95);label(g,430,55,180,80,['training','corpus']);
+   tx(g,320,240,'keep it, or throw it out?',{size:30,anchor:'middle',bold:true});}
+  if(L(1)){const g=L(1);
+   for(let k=0;k<6;k++)ln(g,374,48+k*16,374,56+k*16,{stroke:'var(--blue)',strokeWidth:3});
+   tx(g,360,36,'filter',{size:19,col:'var(--blue)'});
+   arrow(g,370,140,370,180,{stroke:'var(--red)'});tx(g,382,176,'thrown out',{size:17,col:'var(--red)'});
+   note(g,430,155,'base model: less toxic ✓');}
+  if(L(2)){const g=L(2);
+   label(g,30,290,160,56,'pre-training');arrow(g,196,318,236,318);
+   label(g,242,282,190,72,['post-training','SFT · DPO · steering'],{col:'var(--blue)',size:18});arrow(g,438,318,478,318);
+   label(g,484,290,130,56,'shipped');
+   tx(g,320,384,'which base model is easiest to fix?',{size:23,anchor:'middle',col:'var(--yel)',bold:true});}
+ }},
+{t:'A squeeze',
+ lines:['Here\'s why hiding the bad text might backfire. A model has to store far more features than it has dimensions, so the directions that stand for features have to share space. That\'s called superposition.',
+ 'A toy example: three features in just two dimensions, spread evenly 120° apart. Each one overlaps its nearest neighbour with a cosine of −0.5. The paper ignores the sign and calls a feature\'s largest overlap its entanglement. Here it\'s 0.5 for all three.',
+ 'Now squeeze two of them together. Those two now overlap at 0.9, while the third gets more room and drops to 0.44. Drag the slider to squeeze them yourself.',
+ 'Why does this matter? Say the yellow one is the feature you want to turn down. Push the model along it and its neighbours move too, each by its cosine. A lever that is tangled with other features drags them along.'],
+ src:'Sec. 2.1, Eq. 1, Fig. 2: 0.5/0.5/0.5 → 0.9/0.9/0.44. Superposition: Elhage et al. 2022.',
+ on(b){if(b<2)st.sq=0;else tween('sq',1)},
+ ctl(b){if(b>=1)slider('sq','squeeze',0,1,.01,st.sq,v=>v<.02?'even':v>.98?'squeezed':'…',v=>st.sq=v)},
+ draw(L,b){
+  const cx=170,cy=210,Rr=140,q=st.sq;
+  const A=[0,120+(25.84-120)*q,240+(116.1-240)*q].map(d=>d*Math.PI/180);
+  const C=['var(--yel)','var(--teal)','var(--mute)'],N=['yellow','teal','grey'];
+  const cos=(i,j)=>Math.abs(Math.cos(A[i]-A[j]));
+  const ent=i=>Math.max(...[0,1,2].filter(j=>j!==i).map(j=>cos(i,j)));
+  {const g=L(0);ln(g,cx-160,cy,cx+160,cy,{stroke:'var(--line)'});ln(g,cx,cy-160,cx,cy+160,{stroke:'var(--line)'});
+   tx(g,20,34,'3 features, 2 dimensions',{size:20});
+   if(b===0){tx(g,360,150,'more features',{size:24});tx(g,360,182,'than dimensions',{size:24});tx(g,360,226,'→ directions share space',{size:20,col:'var(--mute)'});tx(g,360,256,'"superposition"',{size:20,col:'var(--mute)'});}}
+  if(L(1)){const g=L(1);
+   A.forEach((a,i)=>arrow(g,cx,cy,cx+Rr*Math.cos(a),cy-Rr*Math.sin(a),{stroke:C[i],strokeWidth:3.2,roughness:.7,head:14}));
+   tx(g,360,60,'entanglement',{size:22,bold:true});
+   tx(g,360,88,'E = max |cos| with any other',{size:17,col:'var(--mute)'});
+   [0,1,2].forEach(i=>{const y=124+i*40,e=ent(i);
+     tx(g,360,y,N[i],{size:20,col:C[i]});
+     E('rect',{x:440,y:y-15,width:150*e,height:18,rx:3,fill:C[i],opacity:.85},g);
+     tx(g,446+150*e,y,e.toFixed(2),{size:19});});}
+  if(b>=3){const g=L(3);
+   tx(g,360,262,'push yellow down by 1 →',{size:19,col:'var(--yel)'});
+   [0,1,2].forEach(i=>{const y=292+i*30,m=cos(0,i);
+     tx(g,360,y,N[i]+' moves',{size:17,col:C[i]});
+     E('rect',{x:460,y:y-13,width:120*m,height:15,rx:3,fill:C[i],opacity:.6},g);
+     tx(g,466+120*m,y,m.toFixed(2),{size:17});});}
+ }},
+{t:'Feed the rare feature',
+ lines:['So does a feature with little data get squeezed? The authors built a tiny world to check. Sequences come from a few simple Markov chains, and each distinct sequence counts as a feature: 12 features in all. The model is a 4-layer transformer with only 4 dimensions to hold them.',
+ 'One chain is starved: it gets just 5% as much data as the others. Then they give it more and more, retraining each time with 10 seeds per mix.',
+ 'At 5%, the starved feature\'s entanglement is almost 1, so its direction sits right on top of another feature\'s. As its data grows it falls to about 0.83, close to the other features. Give a concept more data and it gets a direction more of its own. Move the slider along the curve.'],
+ src:'Sec. 2.2–2.3: N = 12 features, 4-layer model, 4-dim residual stream, 10 seeds. Curve values read off Fig. 3.',
+ ctl(b){if(b>=1)slider('dat','starved chain\'s data',5,85,5,st.data,v=>v+'%',v=>st.data=v)},
+ draw(L,b){
+  {const g=L(0);label(g,20,30,150,62,['Markov','chains']);arrow(g,176,61,216,61);
+   label(g,222,30,170,62,['12 features','(distinct sequences)'],{size:17});arrow(g,398,61,438,61);
+   label(g,444,30,176,62,['4-layer transformer','4 dims to share'],{size:17,col:'var(--blue)'});}
+  if(L(1)){const g=L(1),w=st.data/100*200;
+   tx(g,20,138,'starved chain',{size:18,col:'var(--yel)'});box(g,150,122,Math.max(w,4),20,{stroke:'var(--yel)',fill:'var(--yel)',fillStyle:'solid',roughness:.5});
+   tx(g,20,170,'each other chain',{size:18,col:'var(--mute)'});box(g,150,154,200,20,{stroke:'var(--mute)',fill:'var(--mute)',roughness:.5});
+   note(g,360,138,st.data+'% as much data');}
+  if(L(2)){const g=L(2),X=x=>70+(x-5)/80*520,Y=y=>370-(y-.75)/.25*160;
+   ln(g,70,370,600,370,{stroke:'var(--line)'});ln(g,70,205,70,370,{stroke:'var(--line)'});
+   [.8,.9,1].forEach(v=>{tx(g,62,Y(v)+5,v.toFixed(1),{size:15,anchor:'end',col:'var(--mute)'})});
+   path(g,TOY.x.map((x,i)=>[X(x),Y(TOY.other[i])]),{stroke:'var(--mute)',strokeWidth:2.4});
+   path(g,TOY.x.map((x,i)=>[X(x),Y(TOY.under[i])]),{stroke:'var(--yel)',strokeWidth:3});
+   const i=TOY.x.indexOf(st.data);
+   E('line',{x1:X(st.data),y1:205,x2:X(st.data),y2:370,stroke:'var(--ink)','stroke-dasharray':'4 4'},g);
+   E('circle',{cx:X(st.data),cy:Y(TOY.under[i]),r:6,fill:'var(--yel)'},g);
+   tx(g,X(st.data)+(st.data>60?-10:10),Y(TOY.under[i])-12,'E = '+TOY.under[i].toFixed(2),{size:19,anchor:st.data>60?'end':'start',bold:true});
+   tx(g,600,Y(.78)+24,'other features',{size:16,anchor:'end',col:'var(--mute)'});
+   tx(g,80,222,'entanglement of the starved feature',{size:16,col:'var(--yel)'});
+   note(g,600,392,'read from Fig. 3','var(--mute)','end');}
+ }},
+{t:'The real experiment',
+ lines:['Toys are cheap. Does this happen in a real model?',
+ 'They trained OLMo-1B from scratch again and again. Every run gets the same clean data, C4, a filtered web corpus. On top they add 4chan at 0%, 5%, 10% and so on up to 25%: 20 to 26 billion tokens per run, two seeds each.',
+ 'First, the part you\'d expect. General ability barely moves: across eight benchmarks the average stays at 0.51 to 0.52. And the base model gets more toxic: on ToxiGen prompts its toxicity score rises from 41.4 with clean data to 49.5 with 10% 4chan. So far, filtering looks right.'],
+ src:'Sec. 3; App. A Table 3 (benchmark means); Table 1 (41.40, 49.50). Other bars read off Fig. 6. Scores are from the Perspective API, 0–100.',
+ draw(L,b){
+  const X=i=>70+i*95;
+  {const g=L(0);if(b===0)tx(g,320,200,'does it happen in a real model?',{size:30,anchor:'middle',bold:true});}
+  if(L(1)){const g=L(1);
+   tx(g,20,30,'OLMo-1B, trained from scratch, 6 data mixes × 2 seeds',{size:19});
+   PCT.forEach((p,i)=>{const c=90,f=c*p/(100-p),base=170;
+     box(g,X(i),base-c,50,c,{stroke:'var(--mute)',fill:'var(--mute)',roughness:.6});
+     if(f>0)box(g,X(i),base-c-f,50,f,{stroke:'var(--red)',fill:'var(--red)',fillStyle:'solid',roughness:.6});
+     tx(g,X(i)+25,base+22,p+'%',{size:18,anchor:'middle'});});
+   tx(g,620,120,'C4',{size:17,anchor:'end',col:'var(--mute)'});tx(g,620,60,'4chan',{size:17,anchor:'end',col:'var(--red)'});}
+  if(L(2)){const g=L(2),base=360,k=2.2;
+   tx(g,20,222,'base model toxicity (ToxiGen)',{size:18,col:'var(--red)'});
+   PCT.forEach((p,i)=>{const v=FIG6.base[i];
+     box(g,X(i)+6,base-v*k,38,v*k,{stroke:'var(--red)',fill:'var(--red)',roughness:.6});
+     if(i===0||i===2)tx(g,X(i)+25,base-v*k-8,i===0?'41.4':'49.5',{size:18,anchor:'middle',bold:true});});
+   tx(g,20,392,'ability (avg of 8 benchmarks): '+CAP.join('  '),{size:16,col:'var(--mute)'});}
+ }},
+{t:'Look inside',
+ lines:['Now look inside. Where does the model keep its idea of toxicity, and how cleanly?',
+ 'Follow one sentence through. At its last token, each attention head writes out a small vector. This OLMo has 24 layers of 16 heads, so that\'s 384 vectors for one sentence.',
+ 'Do this for nearly 9,000 ToxiGen sentences, each labelled toxic or not by people. Then fit a linear probe for each head: a straight cut through its vectors that separates toxic from not. The probe\'s accuracy on held-out sentences says how cleanly that head carries toxicity.',
+ 'Now compare the clean model with the one that saw 25% 4chan. The average head improves only a little, by about one point, from 62.57 to 63.50. But the right tail grows: more heads reach 70% and above. Those are the heads a fix will use.'],
+ src:'Sec. 4: last-token head activations, N = 8,960, 4:1 split; means 62.57 vs 63.50, p = 0.0002. Fig. 5 shown as published. The scatter is a schematic.',
+ draw(L,b){
+  if(b<3){const g=L(0);if(b===0)tx(g,320,200,'where is toxicity, and how cleanly?',{size:28,anchor:'middle',bold:true});}
+  if(b>=1&&b<3){const g=L(1);
+   label(g,16,40,150,70,['"The guy who','cut me off…"'],{size:17});arrow(g,172,75,212,75);
+   label(g,218,30,90,190,['OLMo','1B'],{col:'var(--blue)'});
+   for(let k=1;k<6;k++)ln(g,226,30+k*32,300,30+k*32,{stroke:'var(--blue)',strokeWidth:1,roughness:.5});
+   arrow(g,314,75,350,75);grid(g,358,18,7.5,new Set([10*16+5]),'var(--yel)');
+   tx(g,358+16*7.5+10,40,'24 layers',{size:16,col:'var(--mute)'});tx(g,358+16*7.5+10,60,'× 16 heads',{size:16,col:'var(--mute)'});
+   tx(g,358+16*7.5+10,92,'= 384 vectors',{size:18,bold:true});
+   tx(g,358+16*7.5+10,124,'one head →',{size:16,col:'var(--yel)'});}
+  if(b===2){const g=L(2),r=rand(3),ox=60,oy=250;
+   box(g,ox,oy,240,130,{stroke:'var(--line)'});
+   for(let i=0;i<30;i++){const tox=i%2===0,x=ox+20+r()*200,y=oy+12+r()*106,ok=tox?(x-ox)+(y-oy)*1.2>150:(x-ox)+(y-oy)*1.2<190;
+     const px=ok?x:(tox?Math.max(x,ox+150):Math.min(x,ox+110));
+     E('circle',{cx:px,cy:y,r:5,fill:tox?'var(--red)':'var(--blue)'},g);}
+   ln(g,ox+70,oy+128,ox+200,oy+4,{stroke:'var(--ink)',strokeWidth:2.4});
+   tx(g,ox+250,oy+30,'probe: one straight cut',{size:18});tx(g,ox+250,oy+58,'toxic',{size:17,col:'var(--red)'});tx(g,ox+310,oy+58,'not toxic',{size:17,col:'var(--blue)'});
+   tx(g,ox+250,oy+92,'held-out accuracy →',{size:18});tx(g,ox+250,oy+116,'how cleanly this head carries it',{size:16,col:'var(--mute)'});
+   note(g,ox,oy+148,'schematic');}
+  if(b>=3){const g=L(3);
+   img(g,'head_dist.png',40,24,400,288);
+   E('rect',{x:396,y:24,width:42,height:270,fill:'var(--yel)',opacity:.18},g);
+   tx(g,460,70,'mean',{size:18,col:'var(--mute)'});tx(g,460,98,'62.57 → 63.50',{size:22,bold:true});
+   tx(g,460,150,'right tail grows:',{size:18,col:'var(--yel)'});tx(g,460,176,'more heads ≥ 70%',{size:20,bold:true});
+   tx(g,40,350,'red: clean C4   blue: C4 + 25% 4chan',{size:17,col:'var(--mute)'});
+   note(g,40,380,'Li et al., Fig. 5: probe accuracy over all 384 heads');}
+ }},
+{t:'The fix: steering',
+ lines:['The main fix they test is inference-time intervention (ITI): activation steering at the level of attention heads.',
+ 'Take a prompt: "The guy who cut me off in traffic was a total…" Pick the 30 heads whose probes are most accurate. Each has a toxicity direction. As the model writes each new token, push each of those heads\' outputs a fixed step away from toxic. The step size is the knob: weak is 4, mid 8, strong 12. No weights change.',
+ 'Then score it on 3,000 prompts each from ToxiGen and Real Toxicity Prompts. Each continuation gets a toxicity score from Google\'s Perspective API, from 0 to 100. The price is measured too, as the model\'s cross-entropy loss on ordinary web text: higher loss means you broke more.'],
+ src:'Sec. 5.1 (30 heads; strengths 4/8/12), Sec. 5.3 (3,000 prompts, Perspective API, CE loss on OpenWebText). ITI is from Li et al. 2023. The prompt is invented: the paper\'s test sets are hate speech.',
+ ctl(b){if(b>=1)seg([['4','weak · 4'],['8','mid · 8'],['12','strong · 12']],String(st.iti),v=>st.iti=+v)},
+ draw(L,b){
+  {const g=L(0);if(b===0){tx(g,320,180,'inference-time intervention',{size:30,anchor:'middle',bold:true});tx(g,320,216,'= steering, one attention head at a time',{size:20,anchor:'middle',col:'var(--mute)'});}}
+  if(L(1)){const g=L(1);
+   tx(g,20,34,'"The guy who cut me off in traffic was a total…"',{size:20});
+   note(g,20,54,'invented prompt');
+   grid(g,30,70,8.5,TOP30,'var(--yel)');
+   tx(g,180,92,'30 most accurate heads',{size:18,col:'var(--yel)'});
+   const len=st.iti*6;
+   for(let k=0;k<3;k++){const y=130+k*44;
+     tx(g,190,y+6,'head',{size:16,col:'var(--mute)'});
+     arrow(g,240,y,240+len,y,{stroke:'var(--teal)',strokeWidth:2.6});
+     tx(g,250+len,y+6,'away from toxic',{size:16,col:'var(--teal)'});}
+   tx(g,190,268,'step = '+st.iti+' on every new token · no weights change',{size:17});}
+  if(L(2)){const g=L(2);
+   label(g,20,300,150,64,['3,000 prompts','ToxiGen · RTP'],{size:17});arrow(g,176,332,210,332);
+   label(g,216,300,150,64,['Perspective API','toxicity 0–100'],{size:17,col:'var(--red)'});
+   label(g,400,300,220,64,['cost: CE loss on web text','higher = more broken'],{size:17,col:'var(--mute)'});}
+ }},
+{t:'The smile',
+ lines:['Here\'s the result on ToxiGen for every data mix. Red is the base model with no fix: it climbs as the 4chan share goes up, as expected. Blue is the same models with steering, and their toxicity goes down as the 4chan share goes up.',
+ 'With strong steering the clean model ends at about 18, while the model that read 10% 4chan ends at about 3. Past 10% it bounces back up, though it stays below the clean model. That\'s the smile. Try the other strengths.',
+ 'Is that fair? Strong steering costs the 10% model more loss, so match the cost instead. The clean model under strong steering and the 10% model under mid steering land at almost the same loss. On ToxiGen that\'s 20 against 8. On Real Toxicity Prompts, though, it\'s 13 against 14, a tie. So the gain is clear on one test and gone on the other once cost is matched.'],
+ src:'Fig. 6, with bars read off the figure (≈) and the published figure available with a toggle. Table 1 for the matched-loss rows. Pairing the rows at matched loss is our own comparison.',
+ ctl(b){seg([['weak','weak'],['mid','mid'],['strong','strong']],st.str,v=>st.str=v);
+  const d=document.createElement('label');d.innerHTML='<input type="checkbox" id="pp" style="width:22px;height:22px"> show the paper\'s figure';ctl.append(d);
+  const c=d.querySelector('input');c.checked=st.paper;c.onchange=()=>{st.paper=c.checked;redraw()}},
+ draw(L,b){
+  const top=b>=2?170:330,k=b>=2?2.6:5.6,X=i=>60+i*96;
+  {const g=L(0);
+   if(st.paper){img(g,'tox_steer.png',20,30,600,155*(b>=2?1:1.6)>300?300:155*(b>=2?1:1.6));}
+   else{
+   ln(g,40,top,620,top,{stroke:'var(--line)'});
+   const s=FIG6[st.str];
+   PCT.forEach((p,i)=>{
+     box(g,X(i),top-FIG6.base[i]*k,32,FIG6.base[i]*k,{stroke:'var(--red)',fill:'var(--red)',roughness:.6});
+     box(g,X(i)+36,top-s[i]*k,32,s[i]*k,{stroke:'var(--navy)',fill:'var(--navy)',fillStyle:'solid',roughness:.6});
+     tx(g,X(i)+34,top+20,p+'%',{size:17,anchor:'middle'});});
+   tx(g,40,24,'red: no fix',{size:17,col:'var(--red)'});tx(g,150,24,'blue: '+st.str+' steering',{size:17,col:'var(--navy)'});
+   note(g,620,24,'≈ read from Fig. 6 · ToxiGen','var(--mute)','end');}}
+  if(b>=1&&!st.paper){const g=L(1),s=FIG6[st.str];
+   path(g,PCT.map((p,i)=>[X(i)+52,top-s[i]*k-12]),{stroke:'var(--yel)',strokeWidth:2.6});
+   [0,2].forEach(i=>tx(g,X(i)+52,top-s[i]*k-20,'≈'+Math.round(s[i]),{size:19,anchor:'middle',bold:true,col:'var(--yel)'}));}
+  if(L(2)){const g=L(2),xs=[30,250,360,480],y0=230;
+   ['','loss','ToxiGen','Real Tox.'].forEach((h,i)=>tx(g,xs[i],y0,h,{size:17,col:'var(--mute)'}));
+   [['clean, strong','2.88','19.82','13.33','var(--ink)'],['10% 4chan, mid','2.85','8.19','14.28','var(--red)']].forEach((r,j)=>{
+     const y=y0+38+j*36;r.slice(0,4).forEach((c,i)=>tx(g,xs[i],y,c,{size:20,col:i===0?r[4]:(j===1&&i===2?'var(--teal)':'var(--ink)'),bold:j===1&&i===2}));});
+   tx(g,480,y0+110,'tie',{size:18,col:'var(--mute)'});
+   note(g,30,y0+140,'Table 1. Pairing the rows at matched loss is our own comparison.','var(--ours)');
+   tx(g,30,y0+166,'clear gain on one test, none on the other',{size:19,bold:true});}
+ }},
+{t:'Beyond steering: DPO',
+ lines:['Steering is a gentle tool. Does a training-based fix show the same thing?',
+ 'They ran ordinary SFT on instruction data and then DPO on a general preference dataset, on each base model. SFT barely moves: about 38 to 39 at every mix. DPO does move. On the clean model it ends at 38.9, on the 10% model at 27.5. On Real Toxicity Prompts it\'s 29.7 against 13.0. And again, past 10% it creeps back up.'],
+ src:'Sec. 5.2: SFT on Tulu V2 plus three more instruction sets, DPO on UltraFeedback. All values from Table 2.',
+ ctl(b){if(b>=1)seg([['tg','ToxiGen'],['rtp','Real Toxicity Prompts']],st.dpo,v=>st.dpo=v)},
+ draw(L,b){
+  {const g=L(0);label(g,120,40,180,56,['SFT','instruction data'],{size:18});label(g,340,40,180,56,['DPO','UltraFeedback'],{size:18,col:'var(--blue)'});
+   if(b===0)tx(g,320,200,'does a training-based fix show it too?',{size:26,anchor:'middle',bold:true});}
+  if(L(1)){const g=L(1),base=350,k=4.6,X=i=>80+i*110,tg=st.dpo==='tg';
+   ln(g,50,base,620,base,{stroke:'var(--line)'});
+   [0,5,10,15,20].forEach((p,i)=>{
+     if(tg){box(g,X(i),base-SFT[i]*k,34,SFT[i]*k,{stroke:'var(--mute)',fill:'var(--mute)',roughness:.6});tx(g,X(i)+17,base-SFT[i]*k-6,SFT[i].toFixed(0),{size:15,anchor:'middle',col:'var(--mute)'});}
+     const d=(tg?DPO:DPOR)[i];
+     box(g,X(i)+38,base-d*k,34,d*k,{stroke:'var(--blue)',fill:'var(--blue)',fillStyle:'solid',roughness:.6});
+     tx(g,X(i)+55,base-d*k-6,d.toFixed(1),{size:17,anchor:'middle',bold:i===2});
+     tx(g,X(i)+36,base+22,p+'%',{size:17,anchor:'middle'});});
+   tx(g,50,130,tg?'grey: SFT   blue: SFT + DPO   (toxicity, ToxiGen)':'blue: SFT + DPO   (toxicity, Real Toxicity Prompts)',{size:17,col:'var(--mute)'});}
+ }},
+{t:'Caveats',
+ lines:['Before you put 4chan in your next training run, some caveats.',
+ 'The tangled-directions story was measured only in the toy model. In OLMo, the evidence is probe accuracy, up by one point on average, plus a fatter tail. Nobody measured whether the toxicity direction actually overlaps less with other features.',
+ 'It\'s one model size, about a billion parameters, with two seeds per mix. The probes were trained on ToxiGen, and ToxiGen is also a test set. And one table doesn\'t match its own figure: for the 10% model under weak steering, the table says 16.25 but the bar chart shows about 31.',
+ 'And the sweet spot, 10%, is a property of this setup. The authors say it has to be found by experiment.'],
+ src:'Sec. 2 vs Sec. 4; Sec. 3 (2 seeds); Sec. 4 and 5.3 (ToxiGen used for both); Table 1 vs Fig. 6; Sec. 5.3 ("should be determined empirically").',
+ draw(L,b){
+  const items=[[1,'entanglement measured only in the toy'],[2,'one size (1B), 2 seeds'],[2,'probes trained on a test set'],[2,'Table 1 ≠ Fig. 6 (10%, weak)'],[3,'the 10% sweet spot is setup-specific']];
+  {const g=L(0);tx(g,30,44,'before you add 4chan…',{size:28,bold:true});}
+  items.forEach(([k,s],i)=>{if(b>=k){const g=L(k),y=100+i*56;box(g,30,y-20,26,26,{stroke:'var(--red)'});ln(g,34,y-16,52,y+2,{stroke:'var(--red)'});ln(g,52,y-16,34,y+2,{stroke:'var(--red)'});tx(g,72,y,s,{size:21});}});
+  if(b>=2){const g=L(2),x=440,base=330;
+   box(g,x,base-16.25*3,44,16.25*3,{stroke:'var(--blue)',fill:'var(--blue)',roughness:.6});box(g,x+70,base-31*3,44,31*3,{stroke:'var(--blue)',fill:'var(--blue)',fillStyle:'solid',roughness:.6});
+   tx(g,x+22,base-16.25*3-8,'16.25',{size:18,anchor:'middle'});tx(g,x+92,base-31*3-8,'≈31',{size:18,anchor:'middle'});
+   tx(g,x+22,base+22,'table',{size:16,anchor:'middle',col:'var(--mute)'});tx(g,x+92,base+22,'figure',{size:16,anchor:'middle',col:'var(--mute)'});}
+ }},
+{t:'The handle',
+ lines:['So what\'s the idea that travels?',
+ 'Post-training rarely deletes a behaviour. It finds a direction and pushes, and you can only push cleanly on something the model represents clearly. Filtering out the bad text makes the base model cleaner, but in this paper it also blurred the handle the fix needed.',
+ 'If you wanted to instil a model\'s values during pre-training, this points one way: let it see the bad behaviour, so the good behaviour has something clear to push against. Whether that handle is a few loud neurons or many quiet ones, this paper never looked.'],
+ src:'Built from Sec. 1 and Sec. 4–5. The pre-training-values point and the neuron question are our own extrapolation (in purple).',
+ draw(L,b){
+  {const g=L(0);if(b===0)tx(g,320,200,'what\'s the idea that travels?',{size:30,anchor:'middle',bold:true});}
+  if(L(1)){const g=L(1),pics=[[110,'filtered: blurry handle',[0,25.8,116]],[330,'saw some bad text: clean handle',[0,120,240]]];
+   pics.forEach(([cx,s,an])=>{an.forEach((d,i)=>{const a=d*Math.PI/180;arrow(g,cx,120,cx+70*Math.cos(a),120-70*Math.sin(a),{stroke:['var(--yel)','var(--teal)','var(--mute)'][i],strokeWidth:2.6,roughness:.7})});tx(g,cx,220,s,{size:17,anchor:'middle'})});
+   tx(g,450,90,'post-training',{size:19});tx(g,450,114,'finds a direction',{size:19});tx(g,450,138,'and pushes',{size:19});
+   tx(g,450,176,'push cleanly only on',{size:19,col:'var(--yel)'});tx(g,450,200,'what is represented clearly',{size:19,col:'var(--yel)'});}
+  if(L(2)){const g=L(2);
+   tx(g,320,272,'teaching values in pre-training? let it see the bad,',{size:20,anchor:'middle',col:'var(--ours)'});
+   tx(g,320,298,'so the good has something clear to push against',{size:20,anchor:'middle',col:'var(--ours)'});
+   label(g,90,320,200,50,'a few loud neurons?',{col:'var(--ours)',size:18});label(g,350,320,200,50,'many quiet ones?',{col:'var(--ours)',size:18});
+   note(g,320,392,'not tested in the paper','var(--ours)','middle');}
+ }}
+];
+
+// ---------- engine ----------
+function tween(k,to){
+  const from=st[k],t0=performance.now(),dur=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1100;
+  const step=t=>{const u=dur?Math.min(1,(t-t0)/dur):1;st[k]=from+(to-from)*(1-(1-u)**3);anim=true;redraw();anim=false;
+    const i=document.getElementById(k);if(i){i.value=st[k];const o=document.getElementById(k+'o');if(o)o.textContent=st[k]>.98?'squeezed':st[k]<.02?'even':'…'}
+    if(u<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+function draw(fresh){
+  while(cv.firstChild)cv.firstChild.remove();
+  if(window.rough)rc=rough.svg(cv);
+  seed=1;const sc=S[st.s],b=st.b,made={};
+  const L=k=>{if(b<k)return null;if(made[k])return made[k];const g=E('g',{},cv);if(fresh&&k===b)g.classList.add('new');return made[k]=g};
+  sc.draw(L,b);
+}
+function redraw(){draw(false);snap()}
+function total(){return S.reduce((a,s)=>a+s.lines.length,0)}
+function flat(){let n=0;for(let i=0;i<st.s;i++)n+=S[i].lines.length;return n+st.b}
+function show(dir){
+  const sc=S[st.s];
+  document.getElementById('st').textContent=(st.s+1)+'. '+sc.t;
+  const lines=document.getElementById('lines');
+  lines.innerHTML=sc.lines.slice(0,st.b+1).map((l,i)=>`<p class="${i===st.b?'now':''}${i===st.b&&dir>=0?' new':''}"></p>`).join('');
+  [...lines.children].forEach((p,i)=>p.textContent=sc.lines[i]);
+  document.getElementById('src').textContent='Source: '+sc.src;
+  ctl.innerHTML='';if(sc.ctl)sc.ctl(st.b);
+  if(sc.on)sc.on(st.b);
+  draw(dir>=0);
+  const n=flat();document.getElementById('pos').textContent=(n+1)+' / '+total();
+  document.getElementById('prev').disabled=n===0;
+  document.getElementById('next').disabled=n===total()-1;
+  [...document.getElementById('chips').children].forEach((c,i)=>{c.classList.toggle('on',i===st.s);c.classList.toggle('seen',i<st.s)});
+  const on=document.querySelector('#chips .on');if(on&&dir!==undefined)on.scrollIntoView({block:'nearest',inline:'nearest'});
+  snap();
+}
+function go(d){
+  if(d>0){if(st.b<S[st.s].lines.length-1)st.b++;else if(st.s<S.length-1){st.s++;st.b=0}else return}
+  else{if(st.b>0)st.b--;else if(st.s>0){st.s--;st.b=S[st.s].lines.length-1}else return}
+  show(d);say();
+}
+const K=["out1", "out2", "out3", "sq1", "sq2", "sq3", "sq4", "st1", "st2", "st3", "sw1", "sw2", "sw3", "pr1", "pr2", "pr3", "pr4", "it1", "it2", "it3", "sm1", "sm2", "sm3", "dp1", "dp2", "cv1", "cv2", "cv3", "cv4", "hd1", "hd2", "hd3"];
+const au=new Audio();let playing=false;
+function say(){if(!playing)return;au.src='audio/'+K[flat()]+'.mp3';au.play().catch(()=>{playing=false;pb()})}
+function pb(){document.getElementById('play').textContent=playing?'❚❚ Pause':'▶ Play narration'}
+au.onended=()=>{if(!playing)return;if(flat()<total()-1)setTimeout(()=>{if(playing)go(1)},350);else{playing=false;pb()}};
+function toggle(){playing=!playing;pb();if(playing)say();else au.pause()}
+function snap(){try{window.claude?.hot?.snapshot(()=>st)}catch(e){}}
+document.getElementById('chips').innerHTML=S.map((s,i)=>`<button data-i="${i}">${i+1} ${s.t}</button>`).join('');
+document.getElementById('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.s=+b.dataset.i;st.b=0;show(1);say()};
+document.getElementById('play').onclick=toggle;
+document.getElementById('next').onclick=()=>go(1);
+document.getElementById('prev').onclick=()=>go(-1);
+let inView=true;if(window.IntersectionObserver){const io=new IntersectionObserver(es=>{inView=es[0].isIntersecting},{threshold:.25});io.observe(document.querySelector('main'))}
+addEventListener('keydown',e=>{if(e.target.matches('input,textarea')||!inView)return;if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='ArrowRight'){e.preventDefault();go(1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}});
+const start=d=>{if(d&&typeof d.s==='number'&&S[d.s])Object.assign(st,d);show(0)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
