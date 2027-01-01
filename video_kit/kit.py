@@ -23,10 +23,58 @@ MANIFEST = json.loads((AUDIO / "manifest.json").read_text())
 for _f in (KIT / "fonts").glob("*.otf"):
     manimpango.register_font(str(_f))
 
-SERIF, MONO = "CMU Serif", "CMU Typewriter Text"
-BG, INK, MUTE, FAINT = "#0C0E12", "#F2EFE6", "#8C93A1", "#2B303B"
-LANG, VIS, KEY, BAD = "#58C4DD", "#83C167", "#FFD84D", "#FC6255"
+# ---------- named styles ----------
+# A video picks a style with a one-word file `style` in its folder (or env DISTILL_STYLE).
+# Without one it gets "classic", the original 3b1b-like dark look, unchanged.
+# Besides the semantic colours (KEY, LANG, VIS, BAD), every style defines the same spare
+# accents (WARM, GOLD, TEAL, PINE, ROSE) and SOFT (secondary ink), so a scene written
+# with these names renders in any style. SERIF is the text face whatever its shape.
+STYLES = {
+    "classic": dict(
+        SERIF="CMU Serif", MONO="CMU Typewriter Text",
+        BG="#0C0E12", INK="#F2EFE6", MUTE="#8C93A1", FAINT="#2B303B", SOFT="#BFC3CC",
+        LANG="#58C4DD", VIS="#83C167", KEY="#FFD84D", BAD="#FC6255",
+        WARM="#F5A04A", GOLD="#E8C11C", TEAL="#4FD1C5", PINE="#5CA160", ROSE="#D147BD",
+        STROKE=1.0, RADIUS=1.0, ROUND=False, MASK_BG=(22, 25, 32)),
+    # The blog's look (pages.narang99.in): warm ink on warm paper, bougainvillea accents,
+    # IBM Plex, slightly thicker strokes with round caps and joints, rounder corners.
+    "pages": dict(
+        SERIF="IBM Plex Sans", MONO="IBM Plex Mono",
+        BG="#F6F4F0", INK="#161514", MUTE="#8D8983", FAINT="#E6E2DC", SOFT="#45423F",
+        LANG="#3F6F78", VIS="#6E8262", KEY="#B5487A", BAD="#A8432F",
+        WARM="#D9804A", GOLD="#CF9520", TEAL="#3F6F78", PINE="#4F6247", ROSE="#D77EA6",
+        STROKE=1.25, RADIUS=1.6, ROUND=True, MASK_BG=None),
+}
+STYLE = os.environ.get("DISTILL_STYLE") or (
+    (VDIR / "style").read_text().strip() if (VDIR / "style").exists() else "classic")
+_S = STYLES[STYLE]
+SERIF, MONO = _S["SERIF"], _S["MONO"]
+BG, INK, MUTE, FAINT, SOFT = _S["BG"], _S["INK"], _S["MUTE"], _S["FAINT"], _S["SOFT"]
+LANG, VIS, KEY, BAD = _S["LANG"], _S["VIS"], _S["KEY"], _S["BAD"]
+WARM, GOLD, TEAL, PINE, ROSE = _S["WARM"], _S["GOLD"], _S["TEAL"], _S["PINE"], _S["ROSE"]
+RADIUS = _S["RADIUS"]
 config.background_color = BG
+
+if _S["STROKE"] != 1.0 or _S["ROUND"]:
+    # Style-wide stroke weight and round line ends, applied where every VMobject is made,
+    # so scenes don't have to repeat it. Text has stroke 0, so it is untouched.
+    _vm_init = VMobject.__init__
+
+    def _styled_init(self, *a, stroke_width=4, cap_style=CapStyleType.AUTO, joint_type=None, **k):
+        if _S["ROUND"]:
+            cap_style = CapStyleType.ROUND if cap_style == CapStyleType.AUTO else cap_style
+            joint_type = joint_type or LineJointType.ROUND
+        if stroke_width is not None:
+            stroke_width *= _S["STROKE"]
+        _vm_init(self, *a, stroke_width=stroke_width, cap_style=cap_style,
+                 joint_type=joint_type, **k)
+
+    VMobject.__init__ = _styled_init
+
+if RADIUS != 1.0:
+    class SurroundingRectangle(SurroundingRectangle):  # noqa: F811  rounder highlight boxes
+        def __init__(self, *m, corner_radius=None, **k):
+            super().__init__(*m, corner_radius=0.06 * RADIUS if corner_radius is None else corner_radius, **k)
 
 
 def T(s, size=32, color=INK, font=SERIF, **kw):
@@ -151,12 +199,15 @@ def mask_over(ph, name, which="lisa", color=KEY, dim=0.62, fill=0.42):
 def mask_only(name, height, which="lisa", color=KEY):
     m = mask_array(name, which)
     a = np.zeros((*m.shape, 4))
-    a[..., :3] = np.array([22, 25, 32]) * (1 - m[..., None]) + _rgb(color) * m[..., None]
+    a[..., :3] = np.array(_S["MASK_BG"] or _rgb(BG)) * (1 - m[..., None]) + _rgb(color) * m[..., None]
     a[..., 3] = 255
     return ImageMobject(a.astype("uint8")).set(height=height)
 
 
 def frame_of(mob, color=FAINT, w=2):
+    if RADIUS != 1.0:
+        return RoundedRectangle(corner_radius=0.06 * RADIUS, width=mob.width, height=mob.height,
+                                stroke_color=color, stroke_width=w).move_to(mob)
     return Rectangle(width=mob.width, height=mob.height, stroke_color=color, stroke_width=w).move_to(mob)
 
 
@@ -171,7 +222,7 @@ def vec(n=10, color=LANG, seed=0, cell=0.2, horizontal=False):
 
 def chip(s, color=INK, size=26, font=SERIF, pad=0.16, fill=0.10, h=None):
     t = T(s, size, color, font=font)
-    b = RoundedRectangle(corner_radius=0.09, width=t.width + 2 * pad, height=h or 0.5,
+    b = RoundedRectangle(corner_radius=0.09 * RADIUS, width=t.width + 2 * pad, height=h or 0.5,
                          stroke_color=color, stroke_width=1.6, fill_color=color, fill_opacity=fill)
     t.move_to(b)
     if set(s) & set("gjpqy"):  # sit on the baseline, not the descender
@@ -180,7 +231,7 @@ def chip(s, color=INK, size=26, font=SERIF, pad=0.16, fill=0.10, h=None):
 
 
 def module(title, sub=None, color=LANG, w=3.0, h=1.6, size=30):
-    b = RoundedRectangle(corner_radius=0.16, width=w, height=h, stroke_color=color, stroke_width=2.5,
+    b = RoundedRectangle(corner_radius=min(0.16 * RADIUS, h / 2), width=w, height=h, stroke_color=color, stroke_width=2.5,
                          fill_color=color, fill_opacity=0.09)
     t = VGroup(T(title, size, INK))
     if sub:
