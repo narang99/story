@@ -55,9 +55,11 @@ If none fits, build your own and explain it in one line.
 - **One new idea per scene.** If a scene needs two, split it.
 - **Outside papers get a short stop, not a detour.** When the story needs a method from another paper, name it, explain only what this story needs in two or three sentences, and link the actual paper (title and arXiv ID or URL, checked). If your brief says the reader already knows it, one line and the link is enough.
 - **Leave most of the paper out.** Ablations, training details and related work stay in `analysis.md` unless the thesis needs them. Aim for at most three or four numbers.
+- **Show arithmetic, don't narrate it.** In a concrete walk-through the numbers go on screen; the narration says what is happening ("each neuron adds its column; together they make the output"), not the coordinates. Speak a number only when it is a result the viewer should remember, and say it against a reference ("from 2.7% to 84%"). An invented toy example read aloud number by number loses people.
+- **Give the hard idea room.** The idea everything else depends on gets several short scenes or steps, not one hurried paragraph. If a sentence describes geometry ("its shadow along the arrow"), replace it with a plain instruction ("we project out the direction of this arrow") and let the picture show it.
 - **End honestly**: a real limit, then the idea in a form that applies beyond this paper.
 
-Voice: one person explaining to a friend. Write for the ear, in short sentences with everyday verbs. Address the viewer as "you". Read each line aloud in your head: spell out anything speech garbles ("eight 24 gigabyte cards" sounds like "824"), and note how to pronounce names. No hype ("groundbreaking", "remarkably"), and don't tell the viewer something is interesting; show it.
+Voice: one person explaining to a friend. Write for the ear, in short sentences with everyday verbs. Address the viewer as "you". Read each line aloud in your head: spell out anything speech garbles ("eight 24 gigabyte cards" sounds like "824"), and note how to pronounce names. No hype ("groundbreaking", "remarkably"), and don't tell the viewer something is interesting; show it. Every line is a full sentence: the voice model sounds wrong on one- or two-word lines ("Where?", "Subtract it.", "Repeat.") and on lines ending in a clipped fragment ("…, rank 2"). A question is a whole sentence: "Where does the no come from?"
 
 Accuracy:
 - Keep the authors' hedges. "May still lie in" does not become "is".

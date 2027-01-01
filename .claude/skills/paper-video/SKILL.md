@@ -37,6 +37,13 @@ Keep the voice in `video_kit/tts.py` as it is (Kokoro `af_heart`, speed 0.97). T
 
 This gives the length of every beat and the start of every sentence. Animate to those times; never stretch the voice to fit a picture.
 
+**Write for the voice.** The user's notes from listening to the refusal-neurons video:
+- **Full sentences only.** Kokoro sounds natural on whole sentences and wrong on one- or two-word lines: "Where?", "Subtract it.", "Repeat.", "Test it." A question needs to be a full sentence to sound like a question: "Where does the no come from?", not "Where?".
+- **Don't end on a clipped fragment** like "…, rank 2." Finish the thought in a normal sentence.
+- **Don't read numbers the picture shows.** If vectors add on screen, the voice says what is happening ("each neuron adds its column, and together they make the output"), not the coordinates. Say a number only when it is the result.
+- **Let the animation explain the mechanics.** Say "we project out the direction of this arrow" and show it, rather than describing shadows and components in words.
+- **No silent thinking pauses.** Dead air with a still picture feels broken. If the viewer needs a moment, keep something calm moving (a short "thinking" animation, or the next picture slowly assembling).
+
 ## 3. Animate
 
 Build on `video_kit/kit.py` (`from video_kit.kit import *`): `PaperScene`, `beat`, `T`, `para`, `tex`, `photo`, `mask_over`, `vec`, `chip`, `module`, `link`. If something new would help the next paper too, add it to the kit.
